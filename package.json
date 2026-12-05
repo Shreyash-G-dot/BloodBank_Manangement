@@ -1,0 +1,15 @@
+{
+  "name": "blood-bank-management-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Blood Bank Management System with React, Tailwind CSS, Express, and MySQL",
+  "scripts": {
+    "dev": "concurrently -n API,WEB -c red,cyan \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "install:all": "npm --prefix server install && npm --prefix client install",
+    "build": "npm --prefix client run build",
+    "start": "npm --prefix server start"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
