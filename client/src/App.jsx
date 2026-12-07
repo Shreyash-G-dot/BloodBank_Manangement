@@ -8,20 +8,31 @@ import {
   ClipboardList,
   Database,
   Droplets,
+  ExternalLink,
   FlaskConical,
   HeartHandshake,
   Hospital,
   LayoutDashboard,
+  LogOut,
   Menu,
   RefreshCw,
+  ShieldCheck,
   Stethoscope,
   UserCheck,
   Users,
   X,
 } from 'lucide-react';
-import { api, isOfflinePreviewMode, setOfflinePreviewMode } from './api';
+import {
+  api,
+  getStoredToken,
+  isOfflinePreviewMode,
+  setOfflinePreviewMode,
+  setStoredToken,
+} from './api';
 import { DIRECTORY_KEYS, ENTITIES, OPERATIONS_KEYS } from './config/entities';
+import AdminLoginView from './components/AdminLoginView';
 import DashboardView from './components/DashboardView';
+import PublicPortalView from './components/PublicPortalView';
 import TableManagerView from './components/TableManagerView';
 
 const NAV_ICONS = {
@@ -40,12 +51,24 @@ const NAV_ICONS = {
   staff: Users,
 };
 
+function getRouteFromPath() {
+  const path = window.location.pathname;
+  if (path === '/admin/login') return 'admin-login';
+  if (path.startsWith('/admin')) return 'admin';
+  return 'public';
+}
+
 export default function App() {
+  const [route, setRoute] = useState(getRouteFromPath);
+  const [adminUser, setAdminUser] = useState(null);
+  const [authChecking, setAuthChecking] = useState(true);
+
   const [activeTab, setActiveTab] = useState('dashboard');
   const [tableFilterHint, setTableFilterHint] = useState({});
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const [health, setHealth] = useState(null);
+  const [publicOverview, setPublicOverview] = useState(null);
   const [dashboardData, setDashboardData] = useState(null);
   const [tableRows, setTableRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -55,6 +78,21 @@ export default function App() {
   const [hideLocalNotice, setHideLocalNotice] = useState(false);
   const [toast, setToast] = useState(null);
 
+  const navigateRoute = useCallback((nextRoute, path) => {
+    setRoute(nextRoute);
+    if (window.location.pathname !== path) {
+      window.history.pushState({}, '', path);
+    }
+  }, []);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setRoute(getRouteFromPath());
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
   const showToast = useCallback((type, message) => {
     setToast({ type, message });
     setTimeout(() => {
@@ -62,47 +100,116 @@ export default function App() {
     }, 4500);
   }, []);
 
+  // Verify existing admin session on mount
+  useEffect(() => {
+    let cancelled = false;
+    async function verifySession() {
+      const token = getStoredToken();
+      if (!token) {
+        if (!cancelled) {
+          setAdminUser(null);
+          setAuthChecking(false);
+        }
+        return;
+      }
+      try {
+        const res = await api.getMe();
+        if (!cancelled) {
+          setAdminUser(res.user);
+        }
+      } catch {
+        setStoredToken('');
+        if (!cancelled) {
+          setAdminUser(null);
+        }
+      } finally {
+        if (!cancelled) {
+          setAuthChecking(false);
+        }
+      }
+    }
+    verifySession();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const fetchActiveData = useCallback(
     async (silent = false) => {
       if (!silent) setLoading(true);
       try {
-        if (isOfflinePreviewMode()) {
+        if (!isOfflinePreviewMode()) {
+          const healthRes = await api.getHealth();
+          setHealth(healthRes);
+          if (!healthRes.ok) {
+            setLoading(false);
+            return;
+          }
+        }
+
+        if (route === 'public') {
+          const overview = await api.getPublicOverview();
+          setPublicOverview(overview);
+          setLastSynced(new Date());
+          return;
+        }
+
+        if (route === 'admin' && adminUser) {
           if (activeTab === 'dashboard') {
-            setDashboardData(await api.getDashboard());
+            const dash = await api.getDashboard();
+            setDashboardData(dash);
           } else {
             const res = await api.getTableRows(activeTab);
             setTableRows(res.rows || []);
           }
           setLastSynced(new Date());
-          return;
         }
-
-        const healthRes = await api.getHealth();
-        setHealth(healthRes);
-
-        if (!healthRes.ok) {
-          setLoading(false);
-          return;
-        }
-
-        if (activeTab === 'dashboard') {
-          const dash = await api.getDashboard();
-          setDashboardData(dash);
-        } else {
-          const res = await api.getTableRows(activeTab);
-          setTableRows(res.rows || []);
-        }
-        setLastSynced(new Date());
       } catch (err) {
-        if (!silent) {
+        if (err?.status === 401) {
+          setStoredToken('');
+          setAdminUser(null);
+          navigateRoute('admin-login', '/admin/login');
+          showToast('error', 'Admin session expired. Please sign in again.');
+        } else if (!silent) {
           showToast('error', err.message || 'Failed to sync with backend API');
         }
       } finally {
         setLoading(false);
       }
     },
-    [activeTab, showToast]
+    [route, adminUser, activeTab, navigateRoute, showToast]
   );
+
+  useEffect(() => {
+    if (!authChecking) {
+      fetchActiveData(false);
+    }
+  }, [authChecking, fetchActiveData]);
+
+  useEffect(() => {
+    if (!refreshIntervalMs || route === 'admin-login') return undefined;
+    const id = setInterval(() => {
+      fetchActiveData(true);
+    }, refreshIntervalMs);
+    return () => clearInterval(id);
+  }, [refreshIntervalMs, route, fetchActiveData]);
+
+  const handleLogin = async (username, password) => {
+    const res = await api.login(username, password);
+    setAdminUser(res.user);
+    setActiveTab('dashboard');
+    navigateRoute('admin', '/admin');
+    showToast('success', `Signed in as ${res.user.username}.`);
+  };
+
+  const handleLogout = async () => {
+    await api.logout();
+    setAdminUser(null);
+    setDashboardData(null);
+    setTableRows([]);
+    navigateRoute('public', '/');
+    showToast('success', 'Signed out of Admin Portal.');
+  };
 
   const enablePreview = () => {
     setOfflinePreviewMode(true);
@@ -115,18 +222,6 @@ export default function App() {
     setPreviewMode(false);
     fetchActiveData(false);
   };
-
-  useEffect(() => {
-    fetchActiveData(false);
-  }, [fetchActiveData]);
-
-  useEffect(() => {
-    if (!refreshIntervalMs) return undefined;
-    const id = setInterval(() => {
-      fetchActiveData(true);
-    }, refreshIntervalMs);
-    return () => clearInterval(id);
-  }, [refreshIntervalMs, fetchActiveData]);
 
   const handleNavigate = (target, filterHint = {}) => {
     setTableFilterHint(filterHint);
@@ -177,6 +272,64 @@ export default function App() {
     );
   };
 
+  const renderToast = () =>
+    toast && (
+      <div
+        className={`fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg ${
+          toast.type === 'error'
+            ? 'border-rose-200 bg-rose-50 text-rose-800'
+            : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+        }`}
+      >
+        {toast.type === 'error' ? (
+          <AlertCircle className="h-4 w-4 text-rose-600" />
+        ) : (
+          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+        )}
+        <span>{toast.message}</span>
+      </div>
+    );
+
+  if (authChecking) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center text-sm text-slate-500">
+        Checking session...
+      </div>
+    );
+  }
+
+  // Separated Public Portal (for non-admin visitors)
+  if (route === 'public') {
+    return (
+      <>
+        <PublicPortalView
+          overview={publicOverview}
+          loading={loading}
+          health={health}
+          onRefresh={() => fetchActiveData(false)}
+          onGoToAdminLogin={() => navigateRoute('admin-login', '/admin/login')}
+          isAdminAuthenticated={Boolean(adminUser)}
+          onGoToAdminDashboard={() => navigateRoute('admin', '/admin')}
+        />
+        {renderToast()}
+      </>
+    );
+  }
+
+  // Separated Admin Login Gate (protects /admin and /admin/login when not signed in)
+  if (route === 'admin-login' || !adminUser) {
+    return (
+      <>
+        <AdminLoginView
+          onLogin={handleLogin}
+          onBackToPublic={() => navigateRoute('public', '/')}
+        />
+        {renderToast()}
+      </>
+    );
+  }
+
+  // Authenticated Admin Dashboard & 12-Table Console
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex">
       {/* Mobile Sidebar Backdrop */}
@@ -202,8 +355,8 @@ export default function App() {
               <span className="block text-sm font-bold tracking-tight text-slate-900">
                 HemoPulse
               </span>
-              <span className="block text-[11px] text-slate-500">
-                Blood Bank System
+              <span className="block text-[11px] font-medium text-rose-600">
+                Admin Console
               </span>
             </div>
           </div>
@@ -240,14 +393,24 @@ export default function App() {
           </div>
         </nav>
 
-        <div className="border-t border-slate-200 p-4 text-xs text-slate-500">
-          <div className="flex items-center gap-2 font-medium text-slate-700">
-            <Database className="h-3.5 w-3.5 text-rose-600" />
-            <span>{health?.database || 'Blood_Bank_Management_System'}</span>
+        <div className="border-t border-slate-200 p-4 space-y-3 text-xs text-slate-500">
+          <div>
+            <div className="flex items-center gap-2 font-medium text-slate-700">
+              <Database className="h-3.5 w-3.5 text-rose-600" />
+              <span className="truncate">{health?.database || 'Blood_Bank_Management_System'}</span>
+            </div>
+            <p className="mt-1 text-[11px] text-slate-400">
+              12 MySQL tables · Protected Admin Session
+            </p>
           </div>
-          <p className="mt-1 text-[11px] text-slate-400">
-            12 MySQL tables · Live REST sync
-          </p>
+          <button
+            type="button"
+            onClick={() => navigateRoute('public', '/')}
+            className="flex w-full items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
+          >
+            <span>View Public Portal</span>
+            <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
+          </button>
         </div>
       </aside>
 
@@ -280,7 +443,7 @@ export default function App() {
           <div className="flex items-center gap-2.5">
             {/* Live DB Status Badge */}
             <div
-              className={`hidden sm:inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${
+              className={`hidden md:inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${
                 previewMode
                   ? 'bg-amber-50 text-amber-800 ring-amber-200'
                   : health?.mode === 'mysql'
@@ -340,6 +503,20 @@ export default function App() {
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">Sync Now</span>
+            </button>
+
+            <div className="hidden sm:flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700">
+              <ShieldCheck className="h-3.5 w-3.5 text-rose-600" />
+              <span>{adminUser.username}</span>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Sign Out</span>
             </button>
           </div>
         </header>
@@ -417,23 +594,7 @@ export default function App() {
         </main>
       </div>
 
-      {/* Toast Notification */}
-      {toast && (
-        <div
-          className={`fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg ${
-            toast.type === 'error'
-              ? 'border-rose-200 bg-rose-50 text-rose-800'
-              : 'border-emerald-200 bg-emerald-50 text-emerald-800'
-          }`}
-        >
-          {toast.type === 'error' ? (
-            <AlertCircle className="h-4 w-4 text-rose-600" />
-          ) : (
-            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-          )}
-          <span>{toast.message}</span>
-        </div>
-      )}
+      {renderToast()}
     </div>
   );
 }
