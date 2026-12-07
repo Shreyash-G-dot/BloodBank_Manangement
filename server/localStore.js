@@ -334,6 +334,37 @@ export const localStore = {
     return { deleted: true, id };
   },
 
+  getPublicOverview() {
+    const db = loadDb();
+    const bloodInventory = BLOOD_GROUPS.map((group) => ({
+      blood_group: group,
+      total_units: db.blood_stock
+        .filter((s) => s.blood_group === group)
+        .reduce((sum, s) => sum + Number(s.units_available || 0), 0),
+    }));
+
+    return {
+      fetchedAt: new Date().toISOString(),
+      summary: {
+        total_units: db.blood_stock.reduce((sum, s) => sum + Number(s.units_available || 0), 0),
+        total_banks: db.blood_bank.length,
+        total_hospitals: db.hospital.length,
+        total_donors: db.donor.length,
+      },
+      bloodInventory,
+      bloodBanks: [...db.blood_bank]
+        .sort((a, b) => String(a.bank_name).localeCompare(String(b.bank_name)))
+        .map(({ bank_id, bank_name, address, city, state, phone }) => ({
+          bank_id,
+          bank_name,
+          address,
+          city,
+          state,
+          phone,
+        })),
+    };
+  },
+
   getDashboard() {
     const db = loadDb();
     const stocks = enrich(db, 'blood_stock', 'stock_id');

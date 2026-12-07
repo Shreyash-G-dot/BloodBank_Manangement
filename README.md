@@ -17,6 +17,17 @@ React + Tailwind CSS frontend connected to a Node.js + Express REST API designed
 2. Open http://localhost:5173 in your browser.
    - Without MySQL configured, the app runs against the persistent **Local Express API store** (`server/data/local-db.json`), and all dashboard views, filters, and CRUD operations work immediately.
 
+## Admin Login & Public Portal Separation
+
+- **Public Portal (`/`)**: Openly displays aggregate blood group availability and partner blood bank locations via `GET /api/public/overview` without exposing sensitive donor, recipient, lab test, or staff data.
+- **Admin Login (`/admin/login`) & Admin Dashboard (`/admin`)**: Protected by HMAC-signed session tokens (`POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`). All `/api/dashboard`, `/api/tables/*`, and resource CRUD endpoints require a valid `Authorization: Bearer <token>` header.
+- Configure admin credentials in `server/.env` (excluded from Git via `.gitignore`):
+  ```env
+  ADMIN_USERNAME=admin
+  ADMIN_PASSWORD=your_admin_password
+  AUTH_SECRET=your_random_secret
+  ```
+
 ## Connecting to a Live MySQL Server Later
 
 1. Run `database/schema.sql` in MySQL Workbench or MySQL CLI (`SOURCE database/schema.sql;`).

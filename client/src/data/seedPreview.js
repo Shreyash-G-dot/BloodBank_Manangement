@@ -248,6 +248,36 @@ function enrichRows(tableName) {
 }
 
 export const previewStore = {
+  getPublicOverview() {
+    const bloodInventory = BLOOD_GROUPS.map((group) => ({
+      blood_group: group,
+      total_units: state.blood_stock
+        .filter((s) => s.blood_group === group)
+        .reduce((sum, s) => sum + Number(s.units_available || 0), 0),
+    }));
+
+    return {
+      fetchedAt: new Date().toISOString(),
+      summary: {
+        total_units: state.blood_stock.reduce((sum, s) => sum + Number(s.units_available || 0), 0),
+        total_banks: state.blood_bank.length,
+        total_hospitals: state.hospital.length,
+        total_donors: state.donor.length,
+      },
+      bloodInventory,
+      bloodBanks: [...state.blood_bank]
+        .sort((a, b) => String(a.bank_name).localeCompare(String(b.bank_name)))
+        .map(({ bank_id, bank_name, address, city, state: st, phone }) => ({
+          bank_id,
+          bank_name,
+          address,
+          city,
+          state: st,
+          phone,
+        })),
+    };
+  },
+
   getDashboard() {
     const stocks = enrichRows('blood_stock');
     const requests = enrichRows('blood_request');
