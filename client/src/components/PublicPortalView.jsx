@@ -100,45 +100,81 @@ export default function PublicPortalView({
       <main className="mx-auto w-full max-w-6xl flex-1 space-y-8 px-4 py-8 sm:px-6">
         {/* Hero */}
         <section className="rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white via-teal-50/40 to-sky-50/40 p-6 shadow-xs sm:p-8">
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-            <div className="max-w-2xl space-y-3">
-              <span className="inline-flex items-center gap-2 rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-700 ring-1 ring-inset ring-teal-200">
-                <span className="h-1.5 w-1.5 rounded-full bg-teal-600 animate-pulse" />
-                {health?.mode === 'mysql' ? 'Live MySQL Stock Feed' : 'Live Network Availability'}
-              </span>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                Check Live Blood Unit Availability & Partner Centers
-              </h1>
-              <p className="text-sm leading-relaxed text-slate-600">
-                Browse real-time blood group availability and locate partner blood banks near you. Internal donor records, recipient details, and lab screening are protected in the Admin Console.
-              </p>
+          <div className="grid items-center gap-8 lg:grid-cols-12">
+            <div className="space-y-5 lg:col-span-7">
+              <div className="space-y-3">
+                <span
+                  className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${
+                    health && !health.ok
+                      ? 'bg-rose-50 text-rose-700 ring-rose-200'
+                      : 'bg-teal-50 text-teal-700 ring-teal-200'
+                  }`}
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      health && !health.ok
+                        ? 'bg-rose-600'
+                        : 'bg-teal-600 animate-pulse'
+                    }`}
+                  />
+                  {health?.mode === 'mysql' && health?.mysqlConnected
+                    ? 'Live MySQL Stock Feed'
+                    : health?.mode === 'local'
+                      ? 'Live Local Network Feed'
+                      : health && !health.ok
+                        ? 'Database Disconnected'
+                        : 'Connecting to Network...'}
+                </span>
+                <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+                  Check Live Blood Unit Availability & Partner Centers
+                </h1>
+                <p className="text-sm leading-relaxed text-slate-600">
+                  Browse real-time blood group availability and locate partner blood banks near you. Internal donor records, recipient details, and lab screening are protected in the Admin Console.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div className="rounded-xl border border-slate-200/80 bg-white px-4 py-3.5 text-center shadow-2xs">
+                  <Droplets className="mx-auto h-4 w-4 text-teal-600" />
+                  <p className="mt-1.5 text-2xl font-bold tabular-nums text-slate-900">
+                    {summary.total_units ?? 0}
+                  </p>
+                  <p className="text-[11px] font-medium text-slate-500">Units Ready</p>
+                </div>
+                <div className="rounded-xl border border-slate-200/80 bg-white px-4 py-3.5 text-center shadow-2xs">
+                  <Building2 className="mx-auto h-4 w-4 text-sky-600" />
+                  <p className="mt-1.5 text-2xl font-bold tabular-nums text-slate-900">
+                    {summary.total_banks ?? 0}
+                  </p>
+                  <p className="text-[11px] font-medium text-slate-500">Blood Banks</p>
+                </div>
+                <div className="rounded-xl border border-slate-200/80 bg-white px-4 py-3.5 text-center shadow-2xs">
+                  <Hospital className="mx-auto h-4 w-4 text-indigo-600" />
+                  <p className="mt-1.5 text-2xl font-bold tabular-nums text-slate-900">
+                    {summary.total_hospitals ?? 0}
+                  </p>
+                  <p className="text-[11px] font-medium text-slate-500">Hospitals</p>
+                </div>
+              </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-3 shrink-0">
-              <div className="rounded-xl border border-slate-200/80 bg-white px-4 py-3.5 text-center shadow-2xs">
-                <Droplets className="mx-auto h-4 w-4 text-teal-600" />
-                <p className="mt-1.5 text-2xl font-bold tabular-nums text-slate-900">
-                  {summary.total_units ?? 0}
-                </p>
-                <p className="text-[11px] font-medium text-slate-500">Units Ready</p>
-              </div>
-              <div className="rounded-xl border border-slate-200/80 bg-white px-4 py-3.5 text-center shadow-2xs">
-                <Building2 className="mx-auto h-4 w-4 text-sky-600" />
-                <p className="mt-1.5 text-2xl font-bold tabular-nums text-slate-900">
-                  {summary.total_banks ?? 0}
-                </p>
-                <p className="text-[11px] font-medium text-slate-500">Blood Banks</p>
-              </div>
-              <div className="rounded-xl border border-slate-200/80 bg-white px-4 py-3.5 text-center shadow-2xs">
-                <Hospital className="mx-auto h-4 w-4 text-indigo-600" />
-                <p className="mt-1.5 text-2xl font-bold tabular-nums text-slate-900">
-                  {summary.total_hospitals ?? 0}
-                </p>
-                <p className="text-[11px] font-medium text-slate-500">Hospitals</p>
+            <div className="lg:col-span-5">
+              <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+                <img
+                  src="/images/hero-blood-bank.svg"
+                  alt="HemoPulse screened blood unit and cold-chain monitoring"
+                  className="h-auto w-full object-cover"
+                />
               </div>
             </div>
           </div>
         </section>
+
+        {health && !health.ok && (
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-xs text-rose-800">
+            <strong>Database connection issue:</strong> {health.error || health.mysqlError || 'Unable to reach backend database.'}
+          </div>
+        )}
 
         {/* Public Blood Group Availability */}
         <section className="space-y-4">
@@ -209,6 +245,47 @@ export default function PublicPortalView({
                 </div>
               );
             })}
+          </div>
+        </section>
+
+        {/* Clinical Safety & Community Impact Showcase */}
+        <section className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xs transition hover:border-teal-200 hover:shadow-sm">
+            <img
+              src="/images/lab-screening.svg"
+              alt="Clinical blood screening and safety panel"
+              className="h-48 w-full object-cover"
+            />
+            <div className="p-5">
+              <span className="inline-flex items-center rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-semibold text-teal-700 ring-1 ring-inset ring-teal-200">
+                Clinical Quality Assurance
+              </span>
+              <h3 className="mt-2.5 text-base font-semibold text-slate-900">
+                Multi-Stage Lab Screening & Cold-Chain Control
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                Every collected unit undergoes mandatory HIV, Hepatitis, and Malaria screening before entering active hospital distribution inventory.
+              </p>
+            </div>
+          </div>
+
+          <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xs transition hover:border-teal-200 hover:shadow-sm">
+            <img
+              src="/images/donation-drive.svg"
+              alt="Community blood donation center and 24/7 emergency dispatch"
+              className="h-48 w-full object-cover"
+            />
+            <div className="p-5">
+              <span className="inline-flex items-center rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700 ring-1 ring-inset ring-rose-200">
+                Donor & Hospital Network
+              </span>
+              <h3 className="mt-2.5 text-base font-semibold text-slate-900">
+                24/7 Emergency Dispatch Across Partner Centers
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                Coordinating voluntary donors, regional blood banks, and emergency hospital requests with real-time stock visibility.
+              </p>
+            </div>
           </div>
         </section>
 

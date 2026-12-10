@@ -36,8 +36,10 @@ app.use(express.json());
 app.get('/api/health', async (_req, res) => {
   await checkMysqlConnection();
   const status = getDbStatus();
+  const ok = status.mode === 'local' || status.mysqlConnected;
   res.json({
-    ok: true,
+    ok,
+    error: ok ? null : status.mysqlError,
     ...status,
     timestamp: new Date().toISOString(),
   });
