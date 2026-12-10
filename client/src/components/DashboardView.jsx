@@ -333,7 +333,14 @@ export default function DashboardView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {urgentRequests.map((req) => (
+                {urgentRequests.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-8 text-center text-xs text-slate-400">
+                      No blood requests recorded yet.
+                    </td>
+                  </tr>
+                ) : (
+                  urgentRequests.map((req) => (
                   <tr key={req.request_id} className="hover:bg-slate-50/70">
                     <td className="px-4 py-3">
                       <div className="font-medium text-slate-900">
@@ -367,7 +374,8 @@ export default function DashboardView({
                       </button>
                     </td>
                   </tr>
-                ))}
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -404,7 +412,14 @@ export default function DashboardView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {expiringStock.map((stock) => (
+                {expiringStock.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="px-4 py-8 text-center text-xs text-slate-400">
+                      No stock batches available.
+                    </td>
+                  </tr>
+                ) : (
+                  expiringStock.map((stock) => (
                   <tr key={stock.stock_id} className="hover:bg-slate-50/70">
                     <td className="px-4 py-3">
                       <div className="font-medium text-slate-900">
@@ -423,7 +438,8 @@ export default function DashboardView({
                       <ExpiryBadge date={stock.expiry_date} daysLeft={stock.days_to_expiry} />
                     </td>
                   </tr>
-                ))}
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -449,7 +465,12 @@ export default function DashboardView({
             </button>
           </div>
           <div className="divide-y divide-slate-100">
-            {recentTransactions.map((tx) => (
+            {recentTransactions.length === 0 ? (
+              <p className="px-5 py-8 text-center text-xs text-slate-400">
+                No transactions recorded yet.
+              </p>
+            ) : (
+              recentTransactions.map((tx) => (
               <div
                 key={tx.transaction_id}
                 className="flex items-center justify-between px-5 py-3 text-sm hover:bg-slate-50/70"
@@ -467,7 +488,8 @@ export default function DashboardView({
                 </div>
                 <StatusBadge value={tx.status} />
               </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
 
@@ -488,7 +510,12 @@ export default function DashboardView({
             </button>
           </div>
           <div className="divide-y divide-slate-100">
-            {upcomingAppointments.map((apt) => (
+            {upcomingAppointments.length === 0 ? (
+              <p className="px-5 py-8 text-center text-xs text-slate-400">
+                No appointments scheduled yet.
+              </p>
+            ) : (
+              upcomingAppointments.map((apt) => (
               <div
                 key={apt.appointment_id}
                 className="flex items-center justify-between px-5 py-3 text-sm hover:bg-slate-50/70"
@@ -504,7 +531,8 @@ export default function DashboardView({
                 </div>
                 <StatusBadge value={apt.appointment_status} />
               </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
       </div>

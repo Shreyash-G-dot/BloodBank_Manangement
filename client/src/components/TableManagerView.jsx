@@ -232,7 +232,7 @@ export default function TableManagerView({
                     colSpan={entity.columns.length + 1}
                     className="px-4 py-12 text-center text-sm text-slate-400"
                   >
-                    Loading live MySQL records...
+                    Loading {entity.label.toLowerCase()}...
                   </td>
                 </tr>
               ) : filteredRows.length === 0 ? (
@@ -241,7 +241,20 @@ export default function TableManagerView({
                     colSpan={entity.columns.length + 1}
                     className="px-4 py-12 text-center text-sm text-slate-400"
                   >
-                    No matching records found in <code>{entity.key}</code>.
+                    <p>No matching records found in <code>{entity.key}</code>.</p>
+                    {(search || bloodGroupFilter !== 'All' || statusFilter !== 'All') && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearch('');
+                          setBloodGroupFilter('All');
+                          setStatusFilter('All');
+                        }}
+                        className="mt-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                      >
+                        Clear Filters
+                      </button>
+                    )}
                   </td>
                 </tr>
               ) : (
