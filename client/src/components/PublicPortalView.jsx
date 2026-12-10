@@ -16,6 +16,7 @@ export default function PublicPortalView({
   overview,
   loading,
   health,
+  apiError,
   onRefresh,
   onGoToAdminLogin,
   isAdminAuthenticated,
@@ -117,13 +118,15 @@ export default function PublicPortalView({
                         : 'bg-teal-600 animate-pulse'
                     }`}
                   />
-                  {health?.mode === 'mysql' && health?.mysqlConnected
-                    ? 'Live MySQL Stock Feed'
-                    : health?.mode === 'local'
-                      ? 'Live Local Network Feed'
-                      : health && !health.ok
-                        ? 'Database Disconnected'
-                        : 'Connecting to Network...'}
+                  {health?.mode === 'seed'
+                    ? 'Interactive Seed Demo'
+                    : health?.mode === 'mysql' && health?.mysqlConnected
+                      ? 'Live MySQL Stock Feed'
+                      : health?.mode === 'local'
+                        ? 'Live Local Network Feed'
+                        : health && !health.ok
+                          ? 'Backend Disconnected'
+                          : 'Connecting to Network...'}
                 </span>
                 <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
                   Check Live Blood Unit Availability & Partner Centers
@@ -170,9 +173,19 @@ export default function PublicPortalView({
           </div>
         </section>
 
-        {health && !health.ok && (
-          <div className="rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-xs text-rose-800">
-            <strong>Database connection issue:</strong> {health.error || health.mysqlError || 'Unable to reach backend database.'}
+        {(apiError || (health && !health.ok)) && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-xs text-rose-800">
+            <div>
+              <strong>Backend connection issue:</strong>{' '}
+              {apiError || health?.error || health?.mysqlError || 'Unable to reach backend API.'}
+            </div>
+            <button
+              type="button"
+              onClick={onRefresh}
+              className="rounded-lg bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-800"
+            >
+              Retry Connection
+            </button>
           </div>
         )}
 
@@ -206,46 +219,61 @@ export default function PublicPortalView({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
-            {filteredInventory.map((item) => {
-              const units = Number(item.total_units || 0);
-              const pct = Math.round((units / maxUnits) * 100);
-              const status =
-                units === 0
-                  ? { label: 'Out of Stock', cls: 'bg-rose-50 text-rose-700 ring-rose-200', bar: 'bg-rose-500' }
-                  : units < 15
-                    ? { label: 'Low Stock', cls: 'bg-amber-50 text-amber-700 ring-amber-200', bar: 'bg-amber-500' }
-                    : { label: 'Available', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200', bar: 'bg-teal-600' };
-
-              return (
+          {loading && inventory.length === 0 ? (
+            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
+              {Array.from({ length: 8 }).map((_, idx) => (
                 <div
-                  key={item.blood_group}
-                  className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs transition hover:border-teal-200 hover:shadow-sm"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xl font-extrabold text-slate-900">
-                      {item.blood_group}
-                    </span>
-                    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${status.cls}`}>
-                      {status.label}
-                    </span>
+                  key={idx}
+                  className="h-32 animate-pulse rounded-2xl border border-slate-200 bg-white p-4"
+                />
+              ))}
+            </div>
+          ) : filteredInventory.length === 0 ? (
+            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+              No blood inventory records available right now.
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
+              {filteredInventory.map((item) => {
+                const units = Number(item.total_units || 0);
+                const pct = Math.round((units / maxUnits) * 100);
+                const status =
+                  units === 0
+                    ? { label: 'Out of Stock', cls: 'bg-rose-50 text-rose-700 ring-rose-200', bar: 'bg-rose-500' }
+                    : units < 15
+                      ? { label: 'Low Stock', cls: 'bg-amber-50 text-amber-700 ring-amber-200', bar: 'bg-amber-500' }
+                      : { label: 'Available', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200', bar: 'bg-teal-600' };
+
+                return (
+                  <div
+                    key={item.blood_group}
+                    className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs transition hover:border-teal-200 hover:shadow-sm"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xl font-extrabold text-slate-900">
+                        {item.blood_group}
+                      </span>
+                      <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${status.cls}`}>
+                        {status.label}
+                      </span>
+                    </div>
+                    <div className="mt-3 flex items-baseline gap-1.5">
+                      <span className="text-3xl font-bold tabular-nums text-slate-900">
+                        {units}
+                      </span>
+                      <span className="text-xs text-slate-500">units</span>
+                    </div>
+                    <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        className={`h-full rounded-full transition-all ${status.bar}`}
+                        style={{ width: `${Math.max(units > 0 ? 10 : 0, pct)}%` }}
+                      />
+                    </div>
                   </div>
-                  <div className="mt-3 flex items-baseline gap-1.5">
-                    <span className="text-3xl font-bold tabular-nums text-slate-900">
-                      {units}
-                    </span>
-                    <span className="text-xs text-slate-500">units</span>
-                  </div>
-                  <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                    <div
-                      className={`h-full rounded-full transition-all ${status.bar}`}
-                      style={{ width: `${Math.max(units > 0 ? 10 : 0, pct)}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </section>
 
         {/* Clinical Safety & Community Impact Showcase */}
@@ -254,6 +282,8 @@ export default function PublicPortalView({
             <img
               src="/images/lab-screening.svg"
               alt="Clinical blood screening and safety panel"
+              loading="lazy"
+              decoding="async"
               className="h-48 w-full object-cover"
             />
             <div className="p-5">
@@ -273,6 +303,8 @@ export default function PublicPortalView({
             <img
               src="/images/donation-drive.svg"
               alt="Community blood donation center and 24/7 emergency dispatch"
+              loading="lazy"
+              decoding="async"
               className="h-48 w-full object-cover"
             />
             <div className="p-5">
@@ -305,6 +337,7 @@ export default function PublicPortalView({
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
+                aria-label="Filter blood bank centers by city or name"
                 value={bankQuery}
                 onChange={(e) => setBankQuery(e.target.value)}
                 placeholder="Filter by city or center..."
@@ -315,7 +348,11 @@ export default function PublicPortalView({
 
           {filteredBanks.length === 0 ? (
             <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-              No blood bank centers matched &ldquo;{bankQuery}&rdquo;.
+              {bankQuery.trim() ? (
+                <>No blood bank centers matched &ldquo;{bankQuery}&rdquo;.</>
+              ) : (
+                <>No blood bank centers available right now.</>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

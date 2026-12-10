@@ -18,6 +18,7 @@ const dbConfig = {
   dateStrings: true,
   decimalNumbers: true,
   connectTimeout: 3000,
+  allowPublicKeyRetrieval: true,
 };
 
 export const pool = mysql.createPool(dbConfig);

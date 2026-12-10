@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import {
   Activity,
   AlertCircle,
@@ -22,18 +22,16 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import {
-  api,
-  getStoredToken,
-  isOfflinePreviewMode,
-  setOfflinePreviewMode,
-  setStoredToken,
-} from './api';
 import { DIRECTORY_KEYS, ENTITIES, OPERATIONS_KEYS } from './config/entities';
-import AdminLoginView from './components/AdminLoginView';
-import DashboardView from './components/DashboardView';
+import { authService } from './services/authService';
+import { bloodBankService } from './services/bloodBankService';
+import { getAdminTabPath, parseRoute } from './utils/routing';
 import PublicPortalView from './components/PublicPortalView';
-import TableManagerView from './components/TableManagerView';
+
+const AdminLoginView = lazy(() => import('./components/AdminLoginView'));
+const DashboardView = lazy(() => import('./components/DashboardView'));
+const TableManagerView = lazy(() => import('./components/TableManagerView'));
+const NotFoundView = lazy(() => import('./components/NotFoundView'));
 
 const NAV_ICONS = {
   dashboard: LayoutDashboard,
@@ -51,35 +49,41 @@ const NAV_ICONS = {
   staff: Users,
 };
 
-function getRouteFromPath() {
-  const path = window.location.pathname;
-  if (path === '/admin/login') return 'admin-login';
-  if (path.startsWith('/admin')) return 'admin';
-  return 'public';
+function PageFallback({ label = 'Loading view...' }) {
+  return (
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center text-sm text-slate-500">
+      {label}
+    </div>
+  );
 }
 
 export default function App() {
-  const [route, setRoute] = useState(getRouteFromPath);
+  const initialRoute = parseRoute(window.location.pathname);
+  const [routeState, setRouteState] = useState(initialRoute);
   const [adminUser, setAdminUser] = useState(null);
   const [authChecking, setAuthChecking] = useState(true);
 
-  const [activeTab, setActiveTab] = useState('dashboard');
   const [tableFilterHint, setTableFilterHint] = useState({});
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const [health, setHealth] = useState(null);
+  const [apiError, setApiError] = useState('');
   const [publicOverview, setPublicOverview] = useState(null);
   const [dashboardData, setDashboardData] = useState(null);
   const [tableRows, setTableRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshIntervalMs, setRefreshIntervalMs] = useState(10000);
   const [lastSynced, setLastSynced] = useState(null);
-  const [previewMode, setPreviewMode] = useState(false);
-  const [hideLocalNotice, setHideLocalNotice] = useState(false);
+  const [hideModeNotice, setHideModeNotice] = useState(false);
   const [toast, setToast] = useState(null);
 
-  const navigateRoute = useCallback((nextRoute, path) => {
-    setRoute(nextRoute);
+  const isSeedMode = bloodBankService.isSeedMode();
+  const route = routeState.view;
+  const activeTab = routeState.tab;
+
+  const navigateToPath = useCallback((path) => {
+    const next = parseRoute(path);
+    setRouteState(next);
     if (window.location.pathname !== path) {
       window.history.pushState({}, '', path);
     }
@@ -87,7 +91,7 @@ export default function App() {
 
   useEffect(() => {
     const onPopState = () => {
-      setRoute(getRouteFromPath());
+      setRouteState(parseRoute(window.location.pathname));
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -100,11 +104,10 @@ export default function App() {
     }, 4500);
   }, []);
 
-  // Verify existing admin session on mount
   useEffect(() => {
     let cancelled = false;
     async function verifySession() {
-      const token = getStoredToken();
+      const token = authService.getToken();
       if (!token) {
         if (!cancelled) {
           setAdminUser(null);
@@ -113,12 +116,12 @@ export default function App() {
         return;
       }
       try {
-        const res = await api.getMe();
+        const res = await authService.getMe();
         if (!cancelled) {
           setAdminUser(res.user);
         }
       } catch {
-        setStoredToken('');
+        authService.clearToken();
         if (!cancelled) {
           setAdminUser(null);
         }
@@ -136,19 +139,26 @@ export default function App() {
 
   const fetchActiveData = useCallback(
     async (silent = false) => {
+      if (route === 'not-found' || route === 'admin-login') {
+        setLoading(false);
+        return;
+      }
+
       if (!silent) setLoading(true);
+      setApiError('');
+
       try {
-        if (!isOfflinePreviewMode()) {
-          const healthRes = await api.getHealth();
-          setHealth(healthRes);
-          if (!healthRes.ok) {
-            setLoading(false);
-            return;
-          }
+        const healthRes = await bloodBankService.getHealth();
+        setHealth(healthRes);
+
+        if (!healthRes.ok) {
+          setApiError(healthRes.error || healthRes.mysqlError || 'Backend API unavailable.');
+          setLoading(false);
+          return;
         }
 
         if (route === 'public') {
-          const overview = await api.getPublicOverview();
+          const overview = await bloodBankService.getPublicOverview();
           setPublicOverview(overview);
           setLastSynced(new Date());
           return;
@@ -156,28 +166,32 @@ export default function App() {
 
         if (route === 'admin' && adminUser) {
           if (activeTab === 'dashboard') {
-            const dash = await api.getDashboard();
+            const dash = await bloodBankService.getDashboard();
             setDashboardData(dash);
           } else {
-            const res = await api.getTableRows(activeTab);
+            const res = await bloodBankService.getTableRows(activeTab);
             setTableRows(res.rows || []);
           }
           setLastSynced(new Date());
         }
       } catch (err) {
         if (err?.status === 401) {
-          setStoredToken('');
+          authService.clearToken();
           setAdminUser(null);
-          navigateRoute('admin-login', '/admin/login');
+          navigateToPath('/admin/login');
           showToast('error', 'Admin session expired. Please sign in again.');
-        } else if (!silent) {
-          showToast('error', err.message || 'Failed to sync with backend API');
+        } else {
+          const message = err?.message || 'Failed to sync with backend API.';
+          setApiError(message);
+          if (!silent) {
+            showToast('error', message);
+          }
         }
       } finally {
         setLoading(false);
       }
     },
-    [route, adminUser, activeTab, navigateRoute, showToast]
+    [route, adminUser, activeTab, navigateToPath, showToast]
   );
 
   useEffect(() => {
@@ -187,7 +201,9 @@ export default function App() {
   }, [authChecking, fetchActiveData]);
 
   useEffect(() => {
-    if (!refreshIntervalMs || route === 'admin-login') return undefined;
+    if (!refreshIntervalMs || route === 'admin-login' || route === 'not-found') {
+      return undefined;
+    }
     const id = setInterval(() => {
       fetchActiveData(true);
     }, refreshIntervalMs);
@@ -195,44 +211,32 @@ export default function App() {
   }, [refreshIntervalMs, route, fetchActiveData]);
 
   const handleLogin = async (username, password) => {
-    const res = await api.login(username, password);
+    const res = await authService.login(username, password);
     setAdminUser(res.user);
-    setActiveTab('dashboard');
-    navigateRoute('admin', '/admin');
+    const targetPath = route === 'admin' ? window.location.pathname : '/admin';
+    navigateToPath(targetPath);
     showToast('success', `Signed in as ${res.user.username}.`);
   };
 
   const handleLogout = async () => {
-    await api.logout();
+    await authService.logout();
     setAdminUser(null);
     setDashboardData(null);
     setTableRows([]);
-    navigateRoute('public', '/');
+    navigateToPath('/');
     showToast('success', 'Signed out of Admin Portal.');
-  };
-
-  const enablePreview = () => {
-    setOfflinePreviewMode(true);
-    setPreviewMode(true);
-    fetchActiveData(false);
-  };
-
-  const reconnectLive = () => {
-    setOfflinePreviewMode(false);
-    setPreviewMode(false);
-    fetchActiveData(false);
   };
 
   const handleNavigate = (target, filterHint = {}) => {
     setTableFilterHint(filterHint);
-    setActiveTab(target);
     setSidebarOpen(false);
+    navigateToPath(getAdminTabPath(target));
   };
 
   const handleToggleRequestStatus = async (reqRow) => {
     const nextStatus = reqRow.request_status === 'Pending' ? 'Done' : 'Pending';
     try {
-      await api.updateRow('blood_request', reqRow.request_id, {
+      await bloodBankService.updateRow('blood_request', reqRow.request_id, {
         request_status: nextStatus,
       });
       showToast('success', `Request #${reqRow.request_id} marked ${nextStatus}.`);
@@ -244,7 +248,7 @@ export default function App() {
 
   const handleDeleteRow = async (tableName, id) => {
     try {
-      await api.deleteRow(tableName, id);
+      await bloodBankService.deleteRow(tableName, id);
       showToast('success', `Deleted record #${id} from ${tableName}.`);
       fetchActiveData(true);
     } catch (err) {
@@ -275,6 +279,8 @@ export default function App() {
   const renderToast = () =>
     toast && (
       <div
+        role="status"
+        aria-live="polite"
         className={`fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg ${
           toast.type === 'error'
             ? 'border-rose-200 bg-rose-50 text-rose-800'
@@ -282,23 +288,37 @@ export default function App() {
         }`}
       >
         {toast.type === 'error' ? (
-          <AlertCircle className="h-4 w-4 text-rose-600" />
+          <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
         ) : (
-          <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
         )}
         <span>{toast.message}</span>
       </div>
     );
 
   if (authChecking) {
+    return <PageFallback label="Checking session..." />;
+  }
+
+  if (route === 'not-found') {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center text-sm text-slate-500">
-        Checking session...
-      </div>
+      <Suspense fallback={<PageFallback />}>
+        <NotFoundView
+          pathname={routeState.path}
+          onGoHome={() => navigateToPath('/')}
+          onGoBack={() => {
+            if (window.history.length > 1) {
+              window.history.back();
+            } else {
+              navigateToPath('/');
+            }
+          }}
+        />
+        {renderToast()}
+      </Suspense>
     );
   }
 
-  // Separated Public Portal (for non-admin visitors)
   if (route === 'public') {
     return (
       <>
@@ -306,33 +326,32 @@ export default function App() {
           overview={publicOverview}
           loading={loading}
           health={health}
+          apiError={apiError}
           onRefresh={() => fetchActiveData(false)}
-          onGoToAdminLogin={() => navigateRoute('admin-login', '/admin/login')}
+          onGoToAdminLogin={() => navigateToPath('/admin/login')}
           isAdminAuthenticated={Boolean(adminUser)}
-          onGoToAdminDashboard={() => navigateRoute('admin', '/admin')}
+          onGoToAdminDashboard={() => navigateToPath('/admin')}
         />
         {renderToast()}
       </>
     );
   }
 
-  // Separated Admin Login Gate (protects /admin and /admin/login when not signed in)
   if (route === 'admin-login' || !adminUser) {
     return (
-      <>
+      <Suspense fallback={<PageFallback label="Loading sign-in..." />}>
         <AdminLoginView
           onLogin={handleLogin}
-          onBackToPublic={() => navigateRoute('public', '/')}
+          onBackToPublic={() => navigateToPath('/')}
+          isSeedMode={isSeedMode}
         />
         {renderToast()}
-      </>
+      </Suspense>
     );
   }
 
-  // Authenticated Admin Dashboard & 12-Table Console
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex">
-      {/* Mobile Sidebar Backdrop */}
       {sidebarOpen && (
         <div
           className="fixed inset-0 z-30 bg-slate-900/40 lg:hidden"
@@ -340,8 +359,8 @@ export default function App() {
         />
       )}
 
-      {/* Sidebar */}
       <aside
+        aria-label="Admin sidebar navigation"
         className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform lg:static lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
@@ -362,6 +381,7 @@ export default function App() {
           </div>
           <button
             type="button"
+            aria-label="Close sidebar"
             onClick={() => setSidebarOpen(false)}
             className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 lg:hidden"
           >
@@ -400,12 +420,12 @@ export default function App() {
               <span className="truncate">{health?.database || 'Blood_Bank_Management_System'}</span>
             </div>
             <p className="mt-1 text-[11px] text-slate-400">
-              12 MySQL tables · Protected Admin Session
+              12 clinical tables · Protected Session
             </p>
           </div>
           <button
             type="button"
-            onClick={() => navigateRoute('public', '/')}
+            onClick={() => navigateToPath('/')}
             className="flex w-full items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
           >
             <span>View Public Portal</span>
@@ -414,13 +434,12 @@ export default function App() {
         </div>
       </aside>
 
-      {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top Bar */}
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur-xs sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
+              aria-label="Open sidebar"
               onClick={() => setSidebarOpen(true)}
               className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 lg:hidden"
             >
@@ -435,20 +454,19 @@ export default function App() {
               <p className="hidden text-xs text-slate-500 sm:block">
                 {lastSynced
                   ? `Last synced at ${lastSynced.toLocaleTimeString()}`
-                  : previewMode
-                    ? 'Viewing offline seed preview'
+                  : isSeedMode
+                    ? 'Seed Demo Mode (browser memory)'
                     : health && !health.ok
-                      ? 'Database connection failed'
-                      : 'Connecting to database...'}
+                      ? 'Backend connection failed'
+                      : 'Connecting to backend...'}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2.5">
-            {/* Live DB Status Badge */}
             <div
               className={`hidden md:inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${
-                previewMode
+                isSeedMode
                   ? 'bg-amber-50 text-amber-800 ring-amber-200'
                   : health?.mode === 'mysql' && health?.mysqlConnected
                     ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
@@ -459,7 +477,7 @@ export default function App() {
             >
               <span
                 className={`h-2 w-2 rounded-full ${
-                  previewMode
+                  isSeedMode
                     ? 'bg-amber-500'
                     : health?.mode === 'mysql' && health?.mysqlConnected
                       ? 'animate-pulse bg-emerald-500'
@@ -468,8 +486,8 @@ export default function App() {
                         : 'bg-rose-500'
                 }`}
               />
-              {previewMode
-                ? 'Offline Seed Preview'
+              {isSeedMode
+                ? 'Seed Demo Mode'
                 : health?.mode === 'mysql' && health?.mysqlConnected
                   ? 'MySQL Live'
                   : health?.mode === 'local'
@@ -479,17 +497,6 @@ export default function App() {
                       : 'API Disconnected'}
             </div>
 
-            {previewMode && (
-              <button
-                type="button"
-                onClick={reconnectLive}
-                className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
-              >
-                Connect Live DB
-              </button>
-            )}
-
-            {/* Auto-Refresh Selector */}
             <select
               aria-label="Auto refresh interval"
               value={refreshIntervalMs}
@@ -527,76 +534,93 @@ export default function App() {
           </div>
         </header>
 
-        {/* Body */}
         <main className="flex-1 p-4 sm:p-6">
-          {!previewMode && health?.mode === 'local' && !hideLocalNotice && (
-            <div className="mb-6 flex items-center justify-between gap-4 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-sky-900">
+          {isSeedMode && !hideModeNotice && (
+            <div className="mb-6 flex items-center justify-between gap-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
               <div className="flex items-center gap-2.5">
-                <Database className="h-4 w-4 shrink-0 text-sky-600" />
+                <Database className="h-4 w-4 shrink-0 text-amber-600" />
                 <span>
-                  Running with the <strong>Local Express API store</strong> (persisted in{' '}
-                  <code>server/data/local-db.json</code>). All 12 table endpoints are live. To connect a MySQL server later, add your credentials in <code>server/.env</code>.
+                  Running in <strong>Seed Demo Mode</strong> (<code>VITE_ENABLE_SEED_DATA=true</code>). Edits apply to local browser memory only and do not persist to a remote backend.
                 </span>
               </div>
               <button
                 type="button"
-                onClick={() => setHideLocalNotice(true)}
-                className="rounded p-1 text-sky-600 hover:bg-sky-100"
-                aria-label="Dismiss notice"
+                onClick={() => setHideModeNotice(true)}
+                className="rounded p-1 text-amber-700 hover:bg-amber-100"
+                aria-label="Dismiss seed mode notice"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
           )}
 
-          {!previewMode && health && !health.ok && (
+          {!isSeedMode && health?.mode === 'local' && !hideModeNotice && (
+            <div className="mb-6 flex items-center justify-between gap-4 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-sky-900">
+              <div className="flex items-center gap-2.5">
+                <Database className="h-4 w-4 shrink-0 text-sky-600" />
+                <span>
+                  Running with the <strong>Local Express API store</strong> (<code>server/data/local-db.json</code>). All 12 table endpoints are live.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setHideModeNotice(true)}
+                className="rounded p-1 text-sky-600 hover:bg-sky-100"
+                aria-label="Dismiss local store notice"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+
+          {!isSeedMode && (apiError || (health && !health.ok)) && (
             <div className="mb-6 rounded-xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-900">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="flex items-start gap-3">
                   <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
                   <div className="space-y-1.5">
                     <h2 className="font-semibold">
-                      Cannot connect to MySQL database ({health.database})
+                      Cannot connect to backend / database ({health?.database || 'API'})
                     </h2>
                     <p className="text-xs text-rose-800">
-                      Error: <code>{health.error}</code>
+                      Error: <code>{apiError || health?.error || health?.mysqlError}</code>
                     </p>
                     <p className="text-xs text-rose-700">
-                      Start the Express API (<code>npm run dev</code>), ensure MySQL is running on{' '}
-                      <code>{health.host}:{health.port}</code> with <code>database/schema.sql</code> imported, and update{' '}
-                      <code>server/.env</code>.
+                      Ensure your backend API is running and reachable, or set <code>VITE_ENABLE_SEED_DATA=true</code> in your frontend environment for standalone seed mode.
                     </p>
                   </div>
                 </div>
                 <button
                   type="button"
-                  onClick={enablePreview}
-                  className="shrink-0 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                  onClick={() => fetchActiveData(false)}
+                  className="shrink-0 rounded-lg bg-rose-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-rose-800"
                 >
-                  Preview UI with Seed Data
+                  Retry Connection
                 </button>
               </div>
             </div>
           )}
 
-          {activeTab === 'dashboard' ? (
-            <DashboardView
-              data={dashboardData}
-              loading={loading}
-              onNavigate={handleNavigate}
-              onToggleRequestStatus={handleToggleRequestStatus}
-            />
-          ) : (
-            <TableManagerView
-              key={activeTab + (tableFilterHint.bloodGroup || '')}
-              entity={ENTITIES[activeTab]}
-              rows={tableRows}
-              loading={loading}
-              initialBloodGroup={tableFilterHint.bloodGroup || 'All'}
-              onRefresh={() => fetchActiveData(true)}
-              onDeleteRow={handleDeleteRow}
-            />
-          )}
+          <Suspense fallback={<div className="py-12 text-center text-sm text-slate-400">Loading section...</div>}>
+            {activeTab === 'dashboard' ? (
+              <DashboardView
+                data={dashboardData}
+                loading={loading}
+                onNavigate={handleNavigate}
+                onToggleRequestStatus={handleToggleRequestStatus}
+              />
+            ) : (
+              <TableManagerView
+                key={activeTab + (tableFilterHint.bloodGroup || '')}
+                entity={ENTITIES[activeTab]}
+                rows={tableRows}
+                loading={loading}
+                initialBloodGroup={tableFilterHint.bloodGroup || 'All'}
+                onRefresh={() => fetchActiveData(true)}
+                onDeleteRow={handleDeleteRow}
+              />
+            )}
+          </Suspense>
         </main>
       </div>
 

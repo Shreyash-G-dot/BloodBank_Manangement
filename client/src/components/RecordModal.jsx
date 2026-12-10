@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
-import { api } from '../api';
+import { bloodBankService } from '../services/bloodBankService';
 
 export default function RecordModal({ entity, initialRow, onClose, onSaved }) {
   const isEditing = Boolean(initialRow);
@@ -28,6 +28,16 @@ export default function RecordModal({ entity, initialRow, onClose, onSaved }) {
   }, [entity, initialRow]);
 
   useEffect(() => {
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
+  useEffect(() => {
     const relationTables = Array.from(
       new Set(
         entity.fields
@@ -40,7 +50,7 @@ export default function RecordModal({ entity, initialRow, onClose, onSaved }) {
     let cancelled = false;
     Promise.all(
       relationTables.map(async (tableName) => {
-        const res = await api.getTableRows(tableName);
+        const res = await bloodBankService.getTableRows(tableName);
         return [tableName, res.rows || []];
       })
     )
@@ -74,14 +84,24 @@ export default function RecordModal({ entity, initialRow, onClose, onSaved }) {
         if (field.type === 'number' || field.type === 'relation') {
           payload[field.key] = raw === '' ? null : Number(raw);
         } else {
-          payload[field.key] = raw;
+          payload[field.key] = typeof raw === 'string' ? raw.trim() : raw;
+        }
+
+        if (field.required && (payload[field.key] === '' || payload[field.key] === null || Number.isNaN(payload[field.key]))) {
+          throw new Error(`${field.label} is required.`);
+        }
+      }
+
+      if (entity.key === 'blood_stock' && payload.collection_date && payload.expiry_date) {
+        if (payload.expiry_date < payload.collection_date) {
+          throw new Error('Expiry Date cannot be earlier than Collection Date.');
         }
       }
 
       if (isEditing) {
-        await api.updateRow(entity.key, initialRow[entity.primaryKey], payload);
+        await bloodBankService.updateRow(entity.key, initialRow[entity.primaryKey], payload);
       } else {
-        await api.createRow(entity.key, payload);
+        await bloodBankService.createRow(entity.key, payload);
       }
       onSaved();
     } catch (err) {
@@ -92,11 +112,16 @@ export default function RecordModal({ entity, initialRow, onClose, onSaved }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="record-modal-title"
+    >
       <div className="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
           <div>
-            <h3 className="text-lg font-semibold text-slate-900">
+            <h3 id="record-modal-title" className="text-lg font-semibold text-slate-900">
               {isEditing
                 ? `Edit ${entity.singular} #${initialRow[entity.primaryKey]}`
                 : `Add New ${entity.singular}`}
@@ -108,6 +133,7 @@ export default function RecordModal({ entity, initialRow, onClose, onSaved }) {
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close modal"
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
           >
             <X className="h-5 w-5" />

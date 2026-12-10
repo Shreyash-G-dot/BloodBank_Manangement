@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowLeft, Droplets, Eye, EyeOff, Lock, ShieldCheck } from 'lucide-react';
 
-export default function AdminLoginView({ onLogin, onBackToPublic }) {
+export default function AdminLoginView({ onLogin, onBackToPublic, isSeedMode = false }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -10,10 +10,19 @@ export default function AdminLoginView({ onLogin, onBackToPublic }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const cleanUser = username.trim();
+    if (!cleanUser) {
+      setError('Admin username is required.');
+      return;
+    }
+    if (!password) {
+      setError('Admin password is required.');
+      return;
+    }
     setError('');
     setSubmitting(true);
     try {
-      await onLogin(username, password);
+      await onLogin(cleanUser, password);
     } catch (err) {
       setError(err.message || 'Login failed. Check your credentials.');
     } finally {
@@ -72,10 +81,16 @@ export default function AdminLoginView({ onLogin, onBackToPublic }) {
             </div>
           </div>
 
-          <div className="mt-5 flex items-center gap-2.5 rounded-xl border border-teal-100 bg-teal-50/70 px-3.5 py-2.5 text-xs text-teal-900">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-teal-600" />
+          <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-teal-100 bg-teal-50/70 px-3.5 py-2.5 text-xs text-teal-900">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-teal-600" />
             <span>
-              Restricted area. Only authenticated administrators can view the dashboard and manage records.
+              {isSeedMode ? (
+                <>
+                  <strong>Seed Demo Mode is active.</strong> Enter any username and password (4+ characters) to explore the Admin Dashboard with sample data in browser memory.
+                </>
+              ) : (
+                'Restricted area. Only authenticated administrators can view the dashboard and manage records.'
+              )}
             </span>
           </div>
 
