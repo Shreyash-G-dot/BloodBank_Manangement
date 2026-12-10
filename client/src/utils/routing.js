@@ -7,6 +7,10 @@ export function parseRoute(pathname = '/') {
     return { view: 'public', tab: 'dashboard', path: '/' };
   }
 
+  if (cleanPath === '/login' || cleanPath === '/customer/login') {
+    return { view: 'customer-login', tab: 'dashboard', path: '/login' };
+  }
+
   if (cleanPath === '/admin/login') {
     return { view: 'admin-login', tab: 'dashboard', path: '/admin/login' };
   }

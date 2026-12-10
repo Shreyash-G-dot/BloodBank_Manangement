@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 360" fill="none">
+  <defs>
+    <linearGradient id="compBg" x1="0" y1="0" x2="560" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F0FDFA"/>
+      <stop offset="55%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#FFF1F2"/>
+    </linearGradient>
+    <filter id="compShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#0F172A" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <rect width="560" height="360" rx="24" fill="url(#compBg)"/>
+  <circle cx="486" cy="64" r="64" fill="#CCFBF1" opacity="0.65"/>
+  <circle cx="72" cy="296" r="56" fill="#FFE4E6" opacity="0.65"/>
+
+  <!-- Subtle flow lines -->
+  <g stroke="#CBD5E1" stroke-width="2" stroke-dasharray="5 5">
+    <path d="M168 118C222 118 228 178 280 178"/>
+    <path d="M168 238C222 238 228 178 280 178"/>
+    <path d="M280 178C334 178 340 118 392 118"/>
+    <path d="M280 178C334 178 340 238 392 238"/>
+  </g>
+
+  <!-- Active match lines -->
+  <path d="M168 118C222 118 228 178 280 178C334 178 340 118 392 118" stroke="#0D9488" stroke-width="3" stroke-linecap="round"/>
+  <path d="M280 178C334 178 340 238 392 238" stroke="#E11D48" stroke-width="2.5" stroke-linecap="round" opacity="0.8"/>
+
+  <!-- Left Donor Nodes -->
+  <g filter="url(#compShadow)">
+    <rect x="44" y="76" width="124" height="84" rx="18" fill="#FFFFFF" stroke="#99F6E4" stroke-width="1.5"/>
+    <circle cx="80" cy="118" r="20" fill="#CCFBF1"/>
+    <text x="80" y="124" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="800" fill="#0F766E">O-</text>
+    <text x="110" y="114" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="700" fill="#0F172A">Universal</text>
+    <text x="110" y="129" font-family="Inter, system-ui, sans-serif" font-size="10" font-weight="500" fill="#64748B">RBC Donor</text>
+  </g>
+
+  <g filter="url(#compShadow)">
+    <rect x="44" y="196" width="124" height="84" rx="18" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+    <circle cx="80" cy="238" r="20" fill="#FFF1F2"/>
+    <text x="80" y="244" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="800" fill="#BE123C">A+</text>
+    <text x="110" y="234" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="700" fill="#0F172A">Group A+</text>
+    <text x="110" y="249" font-family="Inter, system-ui, sans-serif" font-size="10" font-weight="500" fill="#64748B">A+, AB+</text>
+  </g>
+
+  <!-- Center Crossmatch Hub -->
+  <g filter="url(#compShadow)">
+    <circle cx="280" cy="178" r="46" fill="#0D9488"/>
+    <circle cx="280" cy="178" r="36" fill="#14B8A6" opacity="0.45"/>
+    <path d="M280 154C280 154 294 170 294 179C294 186.7 287.7 193 280 193C272.3 193 266 186.7 266 179C266 170 280 154 280 154Z" fill="#FFFFFF"/>
+    <path d="M275 179L278.5 182.5L286 175" stroke="#0D9488" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Right Recipient Nodes -->
+  <g filter="url(#compShadow)">
+    <rect x="392" y="76" width="124" height="84" rx="18" fill="#FFFFFF" stroke="#99F6E4" stroke-width="1.5"/>
+    <circle cx="428" cy="118" r="20" fill="#E0F2FE"/>
+    <text x="428" y="124" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="800" fill="#0369A1">AB+</text>
+    <text x="456" y="114" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="700" fill="#0F172A">Universal</text>
+    <text x="456" y="129" font-family="Inter, system-ui, sans-serif" font-size="10" font-weight="500" fill="#64748B">Recipient</text>
+  </g>
+
+  <g filter="url(#compShadow)">
+    <rect x="392" y="196" width="124" height="84" rx="18" fill="#FFFFFF" stroke="#FECDD3" stroke-width="1.5"/>
+    <circle cx="428" cy="238" r="20" fill="#DCFCE7"/>
+    <text x="428" y="244" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="800" fill="#15803D">B+</text>
+    <text x="456" y="234" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="700" fill="#0F172A">Matched</text>
+    <text x="456" y="249" font-family="Inter, system-ui, sans-serif" font-size="10" font-weight="500" fill="#64748B">Cross-Check</text>
+  </g>
+
+  <!-- Bottom Caption Pill -->
+  <rect x="150" y="302" width="260" height="32" rx="16" fill="#FFFFFF" stroke="#E2E8F0"/>
+  <circle cx="172" cy="318" r="5" fill="#10B981"/>
+  <text x="288" y="322" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="700" fill="#0F172A">ABO &amp; Rh Cross-Match Verification</text>
+</svg>
