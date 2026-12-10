@@ -32,7 +32,7 @@ export default function DashboardView({
         {Array.from({ length: 8 }).map((_, idx) => (
           <div
             key={idx}
-            className="h-28 animate-pulse rounded-xl border border-slate-200 bg-white p-5"
+            className="h-28 animate-pulse rounded-2xl border border-slate-200 bg-white p-5"
           />
         ))}
       </div>
@@ -65,9 +65,9 @@ export default function DashboardView({
     {
       label: 'Total Blood Units',
       value: counts.total_units ?? 0,
-      sub: `${counts.stock_batches ?? 0} active batches across ${counts.blood_banks ?? 0} banks`,
+      sub: `${counts.stock_batches ?? 0} batches across ${counts.blood_banks ?? 0} banks`,
       icon: Droplets,
-      accent: 'text-rose-600 bg-rose-50',
+      accent: 'text-teal-600 bg-teal-50',
       target: 'blood_stock',
     },
     {
@@ -91,7 +91,7 @@ export default function DashboardView({
       value: (counts.hospitals ?? 0) + (counts.doctors ?? 0),
       sub: `${counts.hospitals ?? 0} hospitals · ${counts.doctors ?? 0} doctors · ${counts.staff ?? 0} staff`,
       icon: Hospital,
-      accent: 'text-sky-600 bg-sky-50',
+      accent: 'text-indigo-600 bg-indigo-50',
       target: 'hospital',
     },
   ];
@@ -107,7 +107,7 @@ export default function DashboardView({
               key={kpi.label}
               type="button"
               onClick={() => onNavigate(kpi.target)}
-              className="group rounded-xl border border-slate-200 bg-white p-5 text-left shadow-xs transition hover:border-rose-200 hover:shadow-sm"
+              className="group rounded-2xl border border-slate-200/90 bg-white p-5 text-left shadow-2xs transition hover:border-teal-200 hover:shadow-sm"
             >
               <div className="flex items-start justify-between">
                 <div>
@@ -118,13 +118,13 @@ export default function DashboardView({
                     {kpi.value}
                   </p>
                 </div>
-                <span className={`rounded-lg p-2.5 ${kpi.accent}`}>
+                <span className={`rounded-xl p-2.5 ${kpi.accent}`}>
                   <Icon className="h-5 w-5" />
                 </span>
               </div>
               <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
                 <span>{kpi.sub}</span>
-                <ArrowRight className="h-3.5 w-3.5 opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100 text-rose-600" />
+                <ArrowRight className="h-3.5 w-3.5 text-teal-600 opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100" />
               </div>
             </button>
           );
@@ -133,7 +133,7 @@ export default function DashboardView({
 
       {/* Live Blood Inventory by Group + Component Breakdown */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2 rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="lg:col-span-2 rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div>
               <h2 className="text-base font-semibold text-slate-900">
@@ -146,7 +146,7 @@ export default function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('blood_stock')}
-              className="text-xs font-medium text-rose-600 hover:text-rose-700"
+              className="text-xs font-semibold text-teal-700 hover:text-teal-800"
             >
               Manage Stock →
             </button>
@@ -165,11 +165,11 @@ export default function DashboardView({
                   className={`rounded-xl border p-3.5 text-left transition hover:shadow-sm ${
                     isLow
                       ? 'border-amber-200 bg-amber-50/40 hover:border-amber-300'
-                      : 'border-slate-200 bg-slate-50/50 hover:border-rose-200'
+                      : 'border-slate-200 bg-slate-50/60 hover:border-teal-300 hover:bg-teal-50/20'
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-lg font-extrabold text-rose-700">
+                    <span className="text-lg font-extrabold text-slate-900">
                       {item.blood_group}
                     </span>
                     <span
@@ -190,10 +190,10 @@ export default function DashboardView({
                     </span>
                     <span className="text-xs text-slate-500">units</span>
                   </div>
-                  <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                  <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80">
                     <div
                       className={`h-full rounded-full transition-all ${
-                        isLow ? 'bg-amber-500' : 'bg-rose-600'
+                        isLow ? 'bg-amber-500' : 'bg-teal-600'
                       }`}
                       style={{ width: `${Math.max(units > 0 ? 8 : 0, pct)}%` }}
                     />
@@ -209,7 +209,7 @@ export default function DashboardView({
 
         {/* Component Mix & Lab Screening Summary */}
         <div className="space-y-6">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
             <h2 className="text-base font-semibold text-slate-900">
               Component Mix
             </h2>
@@ -233,7 +233,7 @@ export default function DashboardView({
                       </div>
                       <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-100">
                         <div
-                          className="h-full rounded-full bg-rose-600"
+                          className="h-full rounded-full bg-sky-600"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
@@ -244,10 +244,10 @@ export default function DashboardView({
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
-                <ShieldAlert className="h-4 w-4 text-rose-600" />
+                <ShieldAlert className="h-4 w-4 text-amber-600" />
                 <h2 className="text-base font-semibold text-slate-900">
                   Lab Screening Alerts
                 </h2>
@@ -255,13 +255,13 @@ export default function DashboardView({
               <button
                 type="button"
                 onClick={() => onNavigate('blood_test')}
-                className="text-xs font-medium text-rose-600 hover:text-rose-700"
+                className="text-xs font-semibold text-teal-700 hover:text-teal-800"
               >
                 All Tests →
               </button>
             </div>
             {flaggedTests.length === 0 ? (
-              <div className="flex items-center gap-2 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-700">
+              <div className="flex items-center gap-2 rounded-xl bg-emerald-50 p-3 text-xs text-emerald-700">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
                 <span>All {counts.blood_tests ?? 0} screened donations are Negative.</span>
               </div>
@@ -270,7 +270,7 @@ export default function DashboardView({
                 {flaggedTests.map((t) => (
                   <div
                     key={t.test_id}
-                    className="rounded-lg border border-rose-200 bg-rose-50/70 p-3 text-xs"
+                    className="rounded-xl border border-rose-200 bg-rose-50/50 p-3 text-xs"
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-semibold text-slate-900">
@@ -303,7 +303,7 @@ export default function DashboardView({
       {/* Urgent Requests + Stock Expiry Monitor */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {/* Urgent Blood Requests */}
-        <div className="rounded-xl border border-slate-200 bg-white shadow-xs">
+        <div className="rounded-2xl border border-slate-200/90 bg-white shadow-2xs">
           <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
             <div>
               <h2 className="text-base font-semibold text-slate-900">
@@ -316,7 +316,7 @@ export default function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('blood_request')}
-              className="text-xs font-medium text-rose-600 hover:text-rose-700"
+              className="text-xs font-semibold text-teal-700 hover:text-teal-800"
             >
               View All →
             </button>
@@ -357,7 +357,7 @@ export default function DashboardView({
                       <button
                         type="button"
                         onClick={() => onToggleRequestStatus(req)}
-                        className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                        className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
                           req.request_status === 'Pending'
                             ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
                             : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -374,7 +374,7 @@ export default function DashboardView({
         </div>
 
         {/* Stock Expiry Monitor */}
-        <div className="rounded-xl border border-slate-200 bg-white shadow-xs">
+        <div className="rounded-2xl border border-slate-200/90 bg-white shadow-2xs">
           <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
             <div>
               <h2 className="text-base font-semibold text-slate-900">
@@ -387,7 +387,7 @@ export default function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('blood_stock')}
-              className="text-xs font-medium text-rose-600 hover:text-rose-700"
+              className="text-xs font-semibold text-teal-700 hover:text-teal-800"
             >
               View Stock →
             </button>
@@ -432,10 +432,10 @@ export default function DashboardView({
 
       {/* Recent Transactions + Upcoming Appointments */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white shadow-xs">
+        <div className="rounded-2xl border border-slate-200/90 bg-white shadow-2xs">
           <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
             <div className="flex items-center gap-2">
-              <Activity className="h-4 w-4 text-rose-600" />
+              <Activity className="h-4 w-4 text-teal-600" />
               <h2 className="text-base font-semibold text-slate-900">
                 Recent Blood Transactions
               </h2>
@@ -443,7 +443,7 @@ export default function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('blood_transaction')}
-              className="text-xs font-medium text-rose-600 hover:text-rose-700"
+              className="text-xs font-semibold text-teal-700 hover:text-teal-800"
             >
               All Transactions →
             </button>
@@ -471,10 +471,10 @@ export default function DashboardView({
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white shadow-xs">
+        <div className="rounded-2xl border border-slate-200/90 bg-white shadow-2xs">
           <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
             <div className="flex items-center gap-2">
-              <CalendarClock className="h-4 w-4 text-rose-600" />
+              <CalendarClock className="h-4 w-4 text-sky-600" />
               <h2 className="text-base font-semibold text-slate-900">
                 Donor Appointments ({counts.scheduled_appointments ?? 0} scheduled)
               </h2>
@@ -482,7 +482,7 @@ export default function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('appointment')}
-              className="text-xs font-medium text-rose-600 hover:text-rose-700"
+              className="text-xs font-semibold text-teal-700 hover:text-teal-800"
             >
               All Appointments →
             </button>
@@ -525,7 +525,7 @@ export default function DashboardView({
               key={item.key}
               type="button"
               onClick={() => onNavigate(item.key)}
-              className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-left shadow-xs transition hover:border-rose-200 hover:bg-rose-50/30"
+              className="flex items-center justify-between rounded-xl border border-slate-200/90 bg-white px-4 py-3 text-left shadow-2xs transition hover:border-teal-200 hover:bg-teal-50/30"
             >
               <div>
                 <p className="text-xs text-slate-500">{item.label}</p>
