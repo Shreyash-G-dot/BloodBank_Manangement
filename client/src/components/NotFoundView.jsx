@@ -1,9 +1,11 @@
 import { ArrowLeft, Droplets, Home } from 'lucide-react';
+import AmbientBackground from './AmbientBackground';
 
 export default function NotFoundView({ pathname, onGoHome, onGoBack }) {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-teal-50/30 to-slate-100 flex flex-col justify-center px-4 py-16 sm:px-6">
-      <div className="mx-auto w-full max-w-lg rounded-2xl border border-slate-200/90 bg-white p-8 text-center shadow-sm sm:p-10">
+    <div className="relative min-h-screen flex flex-col justify-center px-4 py-16 sm:px-6">
+      <AmbientBackground variant="public" />
+      <div className="animate-page-enter relative z-10 mx-auto w-full max-w-lg rounded-2xl border border-slate-200/90 bg-white/95 p-8 text-center shadow-sm backdrop-blur-xs sm:p-10">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-600 text-white shadow-xs">
           <Droplets className="h-6 w-6" />
         </div>

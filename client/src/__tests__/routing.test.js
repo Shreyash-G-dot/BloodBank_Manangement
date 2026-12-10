@@ -8,7 +8,12 @@ describe('routing utility', () => {
     expect(parseRoute('')).toEqual({ view: 'public', tab: 'dashboard', path: '/' });
   });
 
-  it('parses admin login and dashboard routes', () => {
+  it('parses customer login and admin login routes separately', () => {
+    expect(parseRoute('/login')).toEqual({
+      view: 'customer-login',
+      tab: 'dashboard',
+      path: '/login',
+    });
     expect(parseRoute('/admin/login')).toEqual({
       view: 'admin-login',
       tab: 'dashboard',
