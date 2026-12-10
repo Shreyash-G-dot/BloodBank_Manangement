@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="640" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F0FDFA"/>
+      <stop offset="55%" stop-color="#E6F7F5"/>
+      <stop offset="100%" stop-color="#EFF6FF"/>
+    </linearGradient>
+    <linearGradient id="bagFluid" x1="320" y1="130" x2="320" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E11D48"/>
+      <stop offset="100%" stop-color="#9F1239"/>
+    </linearGradient>
+    <linearGradient id="tealCard" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0D9488"/>
+      <stop offset="100%" stop-color="#0F766E"/>
+    </linearGradient>
+    <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#0F172A" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <rect width="640" height="420" rx="28" fill="url(#bgGrad)"/>
+
+  <!-- Subtle clinical grid -->
+  <g opacity="0.35" stroke="#99F6E4" stroke-width="1">
+    <path d="M0 84H640M0 168H640M0 252H640M0 336H640"/>
+    <path d="M128 0V420M256 0V420M384 0V420M512 0V420"/>
+  </g>
+
+  <!-- Decorative soft circles -->
+  <circle cx="540" cy="88" r="76" fill="#CCFBF1" opacity="0.7"/>
+  <circle cx="96" cy="340" r="64" fill="#DBEAFE" opacity="0.75"/>
+
+  <!-- Left Info Card: Live Cold-Chain -->
+  <g filter="url(#softShadow)">
+    <rect x="44" y="64" width="176" height="114" rx="18" fill="#FFFFFF"/>
+    <rect x="44" y="64" width="176" height="114" rx="18" stroke="#E2E8F0" stroke-width="1.5"/>
+    <circle cx="72" cy="94" r="14" fill="#CCFBF1"/>
+    <path d="M72 86V102M64 94H80" stroke="#0D9488" stroke-width="2.5" stroke-linecap="round"/>
+    <rect x="96" y="84" width="96" height="8" rx="4" fill="#0F172A" opacity="0.85"/>
+    <rect x="96" y="98" width="68" height="6" rx="3" fill="#64748B" opacity="0.5"/>
+    <!-- Mini ECG waveform -->
+    <path d="M62 142H92L102 126L114 156L126 120L136 146L146 138H202" stroke="#0D9488" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Center Blood Bag Illustration -->
+  <g filter="url(#softShadow)">
+    <!-- Hanging loop -->
+    <path d="M294 64C294 50 306 42 320 42C334 42 346 50 346 64" stroke="#94A3B8" stroke-width="5" stroke-linecap="round"/>
+    <rect x="308" y="62" width="24" height="16" rx="5" fill="#CBD5E1"/>
+
+    <!-- Bag outer shell -->
+    <rect x="236" y="76" width="168" height="236" rx="28" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="3"/>
+    <!-- Bag inner fluid -->
+    <path d="M248 148C272 138 296 156 320 148C344 140 368 154 392 146V282C392 294 382 302 370 302H270C258 302 248 294 248 282V148Z" fill="url(#bagFluid)"/>
+    <!-- Highlight on bag -->
+    <path d="M262 166V268" stroke="#FDA4AF" stroke-width="5" stroke-linecap="round" opacity="0.45"/>
+
+    <!-- Clinical Label -->
+    <rect x="260" y="102" width="120" height="78" rx="14" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+    <rect x="274" y="114" width="52" height="28" rx="8" fill="#FFF1F2"/>
+    <text x="300" y="134" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="18" font-weight="800" fill="#BE123C">O+</text>
+    <rect x="334" y="118" width="32" height="7" rx="3.5" fill="#0F172A" opacity="0.8"/>
+    <rect x="334" y="130" width="24" height="5" rx="2.5" fill="#64748B" opacity="0.5"/>
+    <!-- Barcode lines -->
+    <g fill="#334155" opacity="0.75">
+      <rect x="274" y="152" width="3" height="16" rx="1"/>
+      <rect x="280" y="152" width="6" height="16" rx="1"/>
+      <rect x="290" y="152" width="2" height="16" rx="1"/>
+      <rect x="295" y="152" width="5" height="16" rx="1"/>
+      <rect x="304" y="152" width="3" height="16" rx="1"/>
+      <rect x="311" y="152" width="7" height="16" rx="1"/>
+      <rect x="322" y="152" width="2" height="16" rx="1"/>
+      <rect x="328" y="152" width="5" height="16" rx="1"/>
+      <rect x="337" y="152" width="3" height="16" rx="1"/>
+      <rect x="344" y="152" width="6" height="16" rx="1"/>
+      <rect x="354" y="152" width="4" height="16" rx="1"/>
+      <rect x="362" y="152" width="3" height="16" rx="1"/>
+    </g>
+
+    <!-- Bottom tubing ports -->
+    <rect x="276" y="312" width="16" height="22" rx="4" fill="#CBD5E1"/>
+    <rect x="348" y="312" width="16" height="22" rx="4" fill="#CBD5E1"/>
+    <path d="M284 334V358C284 374 268 386 248 386H196" stroke="#E11D48" stroke-width="6" stroke-linecap="round"/>
+    <path d="M356 334V358C356 374 372 386 392 386H444" stroke="#94A3B8" stroke-width="5" stroke-linecap="round"/>
+  </g>
+
+  <!-- Right Floating Card: Screened & Verified -->
+  <g filter="url(#softShadow)">
+    <rect x="432" y="214" width="168" height="118" rx="18" fill="url(#tealCard)"/>
+    <circle cx="468" cy="252" r="16" fill="#FFFFFF" opacity="0.18"/>
+    <path d="M461 252L466 257L476 246" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="494" y="242" width="84" height="8" rx="4" fill="#FFFFFF"/>
+    <rect x="494" y="256" width="60" height="6" rx="3" fill="#CCFBF1" opacity="0.8"/>
+    <rect x="452" y="286" width="128" height="26" rx="10" fill="#FFFFFF" opacity="0.14"/>
+    <text x="516" y="303" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="700" fill="#FFFFFF">100% LAB SCREENED</text>
+  </g>
+</svg>

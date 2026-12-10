@@ -435,7 +435,11 @@ export default function App() {
               <p className="hidden text-xs text-slate-500 sm:block">
                 {lastSynced
                   ? `Last synced at ${lastSynced.toLocaleTimeString()}`
-                  : 'Connecting to MySQL database...'}
+                  : previewMode
+                    ? 'Viewing offline seed preview'
+                    : health && !health.ok
+                      ? 'Database connection failed'
+                      : 'Connecting to database...'}
               </p>
             </div>
           </div>
@@ -446,7 +450,7 @@ export default function App() {
               className={`hidden md:inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${
                 previewMode
                   ? 'bg-amber-50 text-amber-800 ring-amber-200'
-                  : health?.mode === 'mysql'
+                  : health?.mode === 'mysql' && health?.mysqlConnected
                     ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
                     : health?.mode === 'local'
                       ? 'bg-sky-50 text-sky-700 ring-sky-200'
@@ -457,7 +461,7 @@ export default function App() {
                 className={`h-2 w-2 rounded-full ${
                   previewMode
                     ? 'bg-amber-500'
-                    : health?.mode === 'mysql'
+                    : health?.mode === 'mysql' && health?.mysqlConnected
                       ? 'animate-pulse bg-emerald-500'
                       : health?.mode === 'local'
                         ? 'animate-pulse bg-sky-500'
@@ -466,11 +470,13 @@ export default function App() {
               />
               {previewMode
                 ? 'Offline Seed Preview'
-                : health?.mode === 'mysql'
+                : health?.mode === 'mysql' && health?.mysqlConnected
                   ? 'MySQL Live'
                   : health?.mode === 'local'
                     ? 'Local API Ready'
-                    : 'API Disconnected'}
+                    : health?.mode === 'mysql'
+                      ? 'MySQL Disconnected'
+                      : 'API Disconnected'}
             </div>
 
             {previewMode && (

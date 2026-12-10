@@ -23,7 +23,7 @@ export default function AdminLoginView({ onLogin, onBackToPublic }) {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-teal-50/30 to-slate-100 flex flex-col justify-center px-4 py-12 sm:px-6">
-      <div className="mx-auto w-full max-w-md">
+      <div className="mx-auto w-full max-w-4xl">
         <button
           type="button"
           onClick={onBackToPublic}
@@ -33,7 +33,33 @@ export default function AdminLoginView({ onLogin, onBackToPublic }) {
           Back to Public Blood Portal
         </button>
 
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-8 shadow-sm">
+        <div className="grid overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm md:grid-cols-12">
+          <div className="hidden flex-col justify-between border-r border-slate-100 bg-gradient-to-br from-teal-50/70 via-white to-sky-50/60 p-7 md:col-span-6 md:flex">
+            <div className="space-y-3">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-100/80 px-2.5 py-1 text-[11px] font-semibold text-teal-800">
+                <Droplets className="h-3.5 w-3.5 text-teal-700" />
+                HemoPulse Operations
+              </span>
+              <h2 className="text-xl font-bold tracking-tight text-slate-900">
+                Centralized Blood Bank Management
+              </h2>
+              <p className="text-xs leading-relaxed text-slate-600">
+                Manage blood inventory batches, donor records, hospital requests, lab screening results, and dispatch transactions in one secure console.
+              </p>
+            </div>
+            <div className="my-5 overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-2xs">
+              <img
+                src="/images/hero-blood-bank.svg"
+                alt="HemoPulse blood bank operations illustration"
+                className="h-auto w-full object-cover"
+              />
+            </div>
+            <p className="text-[11px] text-slate-500">
+              12-table clinical schema · Real-time inventory & expiry tracking
+            </p>
+          </div>
+
+          <div className="p-7 sm:p-8 md:col-span-6">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-600 text-white shadow-xs">
               <Droplets className="h-6 w-6" />
@@ -117,6 +143,7 @@ export default function AdminLoginView({ onLogin, onBackToPublic }) {
               {submitting ? 'Verifying...' : 'Sign In to Admin Dashboard'}
             </button>
           </form>
+          </div>
         </div>
       </div>
     </div>
