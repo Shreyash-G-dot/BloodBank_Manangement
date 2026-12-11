@@ -2,10 +2,13 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import {
   Activity,
   AlertCircle,
+  AlertTriangle,
   ArrowLeft,
+  Bell,
   Building2,
   CalendarClock,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   ClipboardList,
   Command,
@@ -32,7 +35,9 @@ import { DIRECTORY_KEYS, ENTITIES, OPERATIONS_KEYS } from './config/entities';
 import { authService } from './services/authService';
 import { bloodBankService } from './services/bloodBankService';
 import { getAdminTabPath, parseRoute } from './utils/routing';
+import { ThemeProvider, ThemeToggle } from './context/ThemeContext';
 import AmbientBackground from './components/AmbientBackground';
+import { BloodPulseLogo } from './components/LoginVisuals';
 import PublicPortalView from './components/PublicPortalView';
 
 const AdminLoginView = lazy(() => import('./components/AdminLoginView'));
@@ -69,13 +74,21 @@ const QUICK_ACCESS_TABS = [
 
 function PageFallback({ label = 'Loading view...' }) {
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center text-sm text-slate-500">
+    <div className="min-h-screen bg-[#F8EDEF] text-[#5C3244] dark:bg-[#280D19] dark:text-[#C9AAB5] flex items-center justify-center text-sm">
       {label}
     </div>
   );
 }
 
 export default function App() {
+  return (
+    <ThemeProvider>
+      <AppContent />
+    </ThemeProvider>
+  );
+}
+
+function AppContent() {
   const initialRoute = parseRoute(window.location.pathname);
   const [routeState, setRouteState] = useState(initialRoute);
   const [adminUser, setAdminUser] = useState(null);
@@ -97,6 +110,8 @@ export default function App() {
   const [quickJumpQuery, setQuickJumpQuery] = useState('');
   const [quickJumpActiveIdx, setQuickJumpActiveIdx] = useState(0);
   const quickJumpInputRef = useRef(null);
+  const [notificationOpen, setNotificationOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
   const [health, setHealth] = useState(null);
   const [apiError, setApiError] = useState('');
@@ -118,6 +133,9 @@ export default function App() {
     setRouteState(next);
     if (window.location.pathname !== path) {
       window.history.pushState({}, '', path);
+    }
+    if (typeof window !== 'undefined' && window.scrollTo) {
+      window.scrollTo({ top: 0, behavior: 'auto' });
     }
   }, []);
 
@@ -396,6 +414,63 @@ export default function App() {
     return OPERATIONS_KEYS.includes(activeTab) ? 'Operations' : 'Directory';
   }, [activeTab]);
 
+  const greetingText = useMemo(() => {
+    const hour = new Date().getHours();
+    if (hour < 12) return 'Good Morning';
+    if (hour < 17) return 'Good Afternoon';
+    return 'Good Evening';
+  }, []);
+
+  const todayFormatted = useMemo(
+    () =>
+      new Date().toLocaleDateString(undefined, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+      }),
+    []
+  );
+
+  const adminAlerts = useMemo(() => {
+    if (!dashboardData) return [];
+    const alerts = [];
+    const flagged = dashboardData.counts?.flagged_tests ?? 0;
+    const highPending = dashboardData.counts?.high_priority_pending ?? 0;
+    const expiringSoon = (dashboardData.expiringStock || []).filter(
+      (s) => s.days_to_expiry !== null && Number(s.days_to_expiry) <= 7
+    ).length;
+
+    if (flagged > 0) {
+      alerts.push({
+        id: 'flagged-tests',
+        title: `${flagged} Flagged Lab Screening${flagged > 1 ? 's' : ''}`,
+        desc: 'Non-negative HIV, Hepatitis, or Malaria result requires review.',
+        severity: 'critical',
+        target: 'blood_test',
+      });
+    }
+    if (highPending > 0) {
+      alerts.push({
+        id: 'high-pending',
+        title: `${highPending} High-Priority Request${highPending > 1 ? 's' : ''}`,
+        desc: 'Pending urgent hospital blood requests awaiting dispatch.',
+        severity: 'warning',
+        target: 'blood_request',
+      });
+    }
+    if (expiringSoon > 0) {
+      alerts.push({
+        id: 'expiring-soon',
+        title: `${expiringSoon} Batch${expiringSoon > 1 ? 'es' : ''} Expiring Soon`,
+        desc: 'Stock batches within 7 days of expiry date.',
+        severity: 'info',
+        target: 'blood_stock',
+      });
+    }
+    return alerts;
+  }, [dashboardData]);
+
   const renderNavItem = (key, label) => {
     const Icon = NAV_ICONS[key] || Database;
     const active = activeTab === key;
@@ -409,16 +484,16 @@ export default function App() {
           sidebarCollapsed ? 'justify-center px-2' : ''
         } ${
           active
-            ? 'bg-teal-50 text-teal-800 shadow-2xs ring-1 ring-teal-200/70'
-            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            ? 'bg-gradient-to-r from-[#A71940] to-[#E64B68] text-[#F8EDEF] shadow-md shadow-[#A71940]/35'
+            : 'text-[#C9AAB5] hover:bg-[#F8EDEF]/10 hover:text-[#F8EDEF]'
         }`}
       >
         {active && !sidebarCollapsed && (
-          <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-teal-600" />
+          <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#F8EDEF]" />
         )}
         <Icon
           className={`h-4 w-4 shrink-0 transition-transform duration-200 group-hover:scale-105 ${
-            active ? 'text-teal-600' : 'text-slate-400 group-hover:text-slate-600'
+            active ? 'text-[#F8EDEF]' : 'text-[#D98A9E]/75 group-hover:text-[#F8EDEF]'
           }`}
         />
         {!sidebarCollapsed && <span className="truncate">{label}</span>}
@@ -431,16 +506,16 @@ export default function App() {
       <div
         role="status"
         aria-live="polite"
-        className={`animate-toast-enter fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg ${
+        className={`glass-card-strong animate-toast-enter fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-xl px-4 py-3 text-sm font-medium shadow-xl ${
           toast.type === 'error'
-            ? 'border-rose-200 bg-rose-50 text-rose-800'
-            : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+            ? 'border-[#E64B68]/45 text-[#A71940] dark:text-[#F8EDEF]'
+            : 'border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
         }`}
       >
         {toast.type === 'error' ? (
-          <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
+          <AlertCircle className="h-4 w-4 shrink-0 text-[#E64B68]" />
         ) : (
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
         )}
         <span>{toast.message}</span>
       </div>
@@ -521,23 +596,23 @@ export default function App() {
   }
 
   return (
-    <div className="relative min-h-screen text-slate-900 flex">
+    <div className="relative flex min-h-screen text-[#280D19] dark:text-[#F8EDEF]">
       <AmbientBackground variant="admin" />
       {sidebarOpen && (
         <div
-          className="animate-backdrop-fade fixed inset-0 z-30 bg-slate-900/40 backdrop-blur-[1px] lg:hidden"
+          className="animate-backdrop-fade fixed inset-0 z-30 bg-[#280D19]/65 backdrop-blur-xs lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
       <aside
         aria-label="Admin sidebar navigation"
-        className={`fixed inset-y-0 left-0 z-40 flex flex-col border-r border-slate-200 bg-white transition-all duration-300 ease-out lg:static lg:translate-x-0 ${
-          sidebarCollapsed ? 'w-[74px]' : 'w-64'
+        className={`fixed inset-y-0 left-0 z-40 flex flex-col border-r border-[#D98A9E]/15 bg-gradient-to-b from-[#280D19]/95 via-[#401426]/95 to-[#280D19]/95 text-[#F8EDEF] shadow-2xl backdrop-blur-xl transition-all duration-300 ease-out lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0 ${
+          sidebarCollapsed ? 'w-[76px]' : 'w-64'
         } ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <div
-          className={`flex h-16 items-center border-b border-slate-200 ${
+          className={`flex h-16 items-center border-b border-[#D98A9E]/15 ${
             sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-4'
           }`}
         >
@@ -547,15 +622,15 @@ export default function App() {
             title="Go to Live Dashboard"
             className="flex items-center gap-2.5 text-left"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-600 text-white shadow-xs transition-transform duration-200 hover:scale-105">
-              <Droplets className="h-5 w-5" />
+            <div className="scale-90">
+              <BloodPulseLogo size="md" variant="admin" />
             </div>
             {!sidebarCollapsed && (
               <div>
-                <span className="block text-sm font-bold tracking-tight text-slate-900">
+                <span className="font-display block text-sm font-extrabold tracking-tight text-[#F8EDEF]">
                   HemoPulse
                 </span>
-                <span className="block text-[11px] font-medium text-teal-700">
+                <span className="block text-[10px] font-bold uppercase tracking-wider text-[#D98A9E]">
                   Admin Console
                 </span>
               </div>
@@ -567,7 +642,7 @@ export default function App() {
               type="button"
               aria-label="Collapse sidebar"
               onClick={() => setSidebarCollapsed(true)}
-              className="hidden rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 lg:inline-flex"
+              className="hidden rounded-lg p-1.5 text-[#C9AAB5] transition hover:bg-[#F8EDEF]/10 hover:text-[#F8EDEF] lg:inline-flex"
             >
               <PanelLeftClose className="h-4 w-4" />
             </button>
@@ -577,19 +652,19 @@ export default function App() {
             type="button"
             aria-label="Close sidebar"
             onClick={() => setSidebarOpen(false)}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 lg:hidden"
+            className="rounded-lg p-1 text-[#C9AAB5] hover:bg-[#F8EDEF]/10 lg:hidden"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {sidebarCollapsed && (
-          <div className="hidden justify-center border-b border-slate-100 py-2 lg:flex">
+          <div className="hidden justify-center border-b border-[#D98A9E]/15 py-2 lg:flex">
             <button
               type="button"
               aria-label="Expand sidebar"
               onClick={() => setSidebarCollapsed(false)}
-              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+              className="rounded-lg p-1.5 text-[#C9AAB5] transition hover:bg-[#F8EDEF]/10 hover:text-[#F8EDEF]"
             >
               <PanelLeftOpen className="h-4 w-4" />
             </button>
@@ -597,23 +672,23 @@ export default function App() {
         )}
 
         {!sidebarCollapsed && (
-          <div className="border-b border-slate-100 px-3 py-2.5">
+          <div className="border-b border-[#D98A9E]/15 px-3 py-2.5">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#C9AAB5]" />
               <input
                 type="text"
                 aria-label="Filter navigation tables"
                 value={navFilter}
                 onChange={(e) => setNavFilter(e.target.value)}
                 placeholder="Filter tables..."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-7 text-xs text-slate-800 placeholder:text-slate-400 transition focus:border-teal-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/15"
+                className="w-full rounded-xl border border-[#D98A9E]/15 bg-[#280D19]/60 py-1.5 pl-8 pr-7 text-xs text-[#F8EDEF] placeholder:text-[#C9AAB5]/70 transition focus:border-[#E64B68] focus:bg-[#280D19]/90 focus:outline-none"
               />
               {navFilter && (
                 <button
                   type="button"
                   aria-label="Clear table filter"
                   onClick={() => setNavFilter('')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-slate-600"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-[#C9AAB5] hover:text-[#F8EDEF]"
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -623,12 +698,19 @@ export default function App() {
         )}
 
         <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
-          <div className="space-y-1">{renderNavItem('dashboard', 'Live Dashboard')}</div>
+          <div>
+            {!sidebarCollapsed && (
+              <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-[#D98A9E]/75">
+                Overview
+              </p>
+            )}
+            <div className="space-y-1">{renderNavItem('dashboard', 'Live Dashboard')}</div>
+          </div>
 
           {filteredOperations.length > 0 && (
             <div>
               {!sidebarCollapsed && (
-                <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-[#D98A9E]/75">
                   Operations
                 </p>
               )}
@@ -641,7 +723,7 @@ export default function App() {
           {filteredDirectory.length > 0 && (
             <div>
               {!sidebarCollapsed && (
-                <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-[#D98A9E]/75">
                   Directory
                 </p>
               )}
@@ -652,48 +734,54 @@ export default function App() {
           )}
 
           {filteredOperations.length === 0 && filteredDirectory.length === 0 && !sidebarCollapsed && (
-            <p className="px-3 py-4 text-center text-xs text-slate-400">
+            <p className="px-3 py-4 text-center text-xs text-[#C9AAB5]">
               No tables match &ldquo;{navFilter}&rdquo;
             </p>
           )}
         </nav>
 
-        <div className="border-t border-slate-200 p-3 space-y-3 text-xs text-slate-500">
+        <div className="border-t border-[#D98A9E]/15 p-3 space-y-2.5 text-xs text-[#C9AAB5]">
           {!sidebarCollapsed && (
-            <div className="px-1">
-              <div className="flex items-center gap-2 font-medium text-slate-700">
-                <Database className="h-3.5 w-3.5 shrink-0 text-teal-600" />
+            <div className="rounded-xl border border-[#D98A9E]/15 bg-[#280D19]/55 px-3 py-2.5">
+              <div className="flex items-center gap-2 font-semibold text-[#F8EDEF]">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#A71940] to-[#E64B68] text-[11px] font-extrabold text-[#F8EDEF] uppercase">
+                  {String(adminUser.username || 'A').slice(0, 2)}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-bold text-[#F8EDEF]">{adminUser.username}</p>
+                  <p className="truncate text-[10px] text-[#D98A9E]">Administrator</p>
+                </div>
+              </div>
+              <div className="mt-2 flex items-center gap-1.5 border-t border-[#D98A9E]/15 pt-2 text-[10px] text-[#C9AAB5]">
+                <Database className="h-3 w-3 shrink-0 text-[#E64B68]" />
                 <span className="truncate">{health?.database || 'Blood_Bank_Management_System'}</span>
               </div>
-              <p className="mt-1 text-[11px] text-slate-400">
-                12 clinical tables · Protected Session
-              </p>
             </div>
           )}
           <button
             type="button"
             title={sidebarCollapsed ? 'View Public Portal' : undefined}
             onClick={() => navigateToPath('/')}
-            className={`flex w-full items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-100 ${
+            className={`flex w-full items-center rounded-xl border border-[#D98A9E]/20 bg-[#F8EDEF]/5 px-3 py-2 text-xs font-semibold text-[#F8EDEF] transition hover:bg-[#A71940]/30 ${
               sidebarCollapsed ? 'justify-center px-2' : 'justify-between'
             }`}
           >
             {!sidebarCollapsed && <span>View Public Portal</span>}
-            <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
+            <ExternalLink className="h-3.5 w-3.5 text-[#D98A9E]" />
           </button>
         </div>
       </aside>
 
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-        {/* Sticky Admin Top Navbar */}
-        <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur-md">
+        {/* Sticky Glassmorphic Admin Top Navbar */}
+        <header className="glass-card-strong sticky top-0 z-20 border-x-0 border-t-0">
           <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
                 aria-label="Open sidebar"
                 onClick={() => setSidebarOpen(true)}
-                className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 lg:hidden"
+                className="rounded-lg p-2 text-[#5C3244] transition hover:bg-[#A71940]/10 dark:text-[#C9AAB5] dark:hover:bg-[#401426] lg:hidden"
               >
                 <Menu className="h-5 w-5" />
               </button>
@@ -703,7 +791,7 @@ export default function App() {
                   type="button"
                   onClick={() => handleNavigate('dashboard')}
                   title="Back to Live Dashboard"
-                  className="hidden items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 sm:inline-flex"
+                  className="glass-card-subtle hidden items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-[#280D19] transition hover:border-[#E64B68]/45 hover:text-[#A71940] dark:text-[#F8EDEF] dark:hover:text-[#D98A9E] sm:inline-flex"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
                   <span>Overview</span>
@@ -711,20 +799,22 @@ export default function App() {
               )}
 
               <div className="min-w-0">
-                <div className="hidden items-center gap-1 text-[11px] font-medium text-slate-400 sm:flex">
-                  <span>Admin Console</span>
-                  <ChevronRight className="h-3 w-3" />
+                <div className="hidden items-center gap-1.5 text-[11px] font-medium text-[#7B5163] dark:text-[#C9AAB5] sm:flex">
+                  <span>{todayFormatted}</span>
+                  <span>·</span>
                   <span>{activeCategoryLabel}</span>
                 </div>
-                <h1 className="truncate text-base font-semibold text-slate-900">
+                <h1 className="font-display truncate text-base font-extrabold text-[#280D19] dark:text-[#F8EDEF]">
                   {activeTab === 'dashboard'
-                    ? 'Live Operations Overview'
+                    ? `${greetingText}, ${adminUser.username}`
                     : ENTITIES[activeTab]?.label}
                 </h1>
               </div>
             </div>
 
             <div className="flex items-center gap-2">
+              <ThemeToggle compact />
+
               {/* Quick Jump Command Button */}
               <button
                 type="button"
@@ -733,24 +823,42 @@ export default function App() {
                   setQuickJumpQuery('');
                   setQuickJumpActiveIdx(0);
                 }}
-                className="hidden items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-teal-300 hover:bg-white hover:text-slate-900 md:inline-flex"
+                className="glass-card-subtle hidden items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-medium text-[#5C3244] transition hover:border-[#E64B68]/45 hover:text-[#280D19] dark:text-[#C9AAB5] dark:hover:text-[#F8EDEF] md:inline-flex"
               >
-                <Search className="h-3.5 w-3.5 text-slate-400" />
+                <Search className="h-3.5 w-3.5" />
                 <span>Quick Jump...</span>
-                <kbd className="inline-flex items-center gap-0.5 rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-400 ring-1 ring-slate-200">
+                <kbd className="inline-flex items-center gap-0.5 rounded bg-[#A71940]/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#A71940] dark:bg-[#280D19]/80 dark:text-[#D98A9E]">
                   <Command className="h-2.5 w-2.5" />K
                 </kbd>
               </button>
 
+              {/* Notification Slide-In Drawer Trigger */}
+              <button
+                type="button"
+                aria-label="Toggle system notifications"
+                onClick={() => {
+                  setNotificationOpen((prev) => !prev);
+                  setProfileMenuOpen(false);
+                }}
+                className="glass-card-subtle relative inline-flex items-center justify-center rounded-xl p-2 text-[#280D19] transition hover:border-[#E64B68]/45 hover:text-[#A71940] dark:text-[#F8EDEF] dark:hover:text-[#D98A9E]"
+              >
+                <Bell className="h-4 w-4" />
+                {adminAlerts.length > 0 && (
+                  <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-gradient-to-r from-[#A71940] to-[#E64B68] px-1 text-[10px] font-extrabold text-[#F8EDEF] shadow-xs">
+                    {adminAlerts.length}
+                  </span>
+                )}
+              </button>
+
               <div
-                className={`hidden xl:inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${
+                className={`hidden xl:inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${
                   isSeedMode
-                    ? 'bg-amber-50 text-amber-800 ring-amber-200'
+                    ? 'bg-amber-500/12 text-amber-800 ring-amber-500/30 dark:bg-amber-400/15 dark:text-amber-300'
                     : health?.mode === 'mysql' && health?.mysqlConnected
-                      ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
+                      ? 'bg-emerald-500/12 text-emerald-700 ring-emerald-500/25 dark:bg-emerald-400/15 dark:text-emerald-300'
                       : health?.mode === 'local'
-                        ? 'bg-sky-50 text-sky-700 ring-sky-200'
-                        : 'bg-rose-50 text-rose-700 ring-rose-200'
+                        ? 'bg-sky-500/12 text-sky-700 ring-sky-500/25 dark:bg-sky-400/15 dark:text-sky-300'
+                        : 'bg-[#A71940]/12 text-[#A71940] ring-[#A71940]/25 dark:bg-[#E64B68]/20 dark:text-[#F8EDEF]'
                 }`}
               >
                 <span
@@ -761,7 +869,7 @@ export default function App() {
                         ? 'animate-pulse bg-emerald-500'
                         : health?.mode === 'local'
                           ? 'animate-pulse bg-sky-500'
-                          : 'bg-rose-500'
+                          : 'bg-[#E64B68]'
                   }`}
                 />
                 {isSeedMode
@@ -779,7 +887,7 @@ export default function App() {
                 aria-label="Auto refresh interval"
                 value={refreshIntervalMs}
                 onChange={(e) => setRefreshIntervalMs(Number(e.target.value))}
-                className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-teal-500 focus:outline-none"
+                className="glass-card-subtle hidden rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#280D19] focus:border-[#A71940] focus:outline-none dark:bg-[#401426]/85 dark:text-[#F8EDEF] sm:block"
               >
                 <option value={5000}>Auto: 5s</option>
                 <option value={10000}>Auto: 10s</option>
@@ -791,30 +899,69 @@ export default function App() {
                 type="button"
                 onClick={() => fetchActiveData(false)}
                 title={lastSynced ? `Last synced at ${lastSynced.toLocaleTimeString()}` : 'Sync now'}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+                className="glass-card-subtle inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold text-[#280D19] transition hover:border-[#E64B68]/45 hover:text-[#A71940] dark:text-[#F8EDEF] dark:hover:text-[#D98A9E]"
               >
-                <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin text-teal-600' : ''}`} />
-                <span className="hidden sm:inline">Sync Now</span>
+                <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin text-[#E64B68]' : ''}`} />
+                <span className="hidden sm:inline">Sync</span>
               </button>
 
-              <div className="hidden sm:flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700">
-                <ShieldCheck className="h-3.5 w-3.5 text-teal-600" />
-                <span>{adminUser.username}</span>
+              {/* Admin Profile Dropdown */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileMenuOpen((prev) => !prev);
+                    setNotificationOpen(false);
+                  }}
+                  className="glass-card-subtle inline-flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-[#280D19] transition hover:border-[#E64B68]/45 dark:text-[#F8EDEF]"
+                >
+                  <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-gradient-to-br from-[#A71940] to-[#E64B68] text-[10px] font-extrabold text-[#F8EDEF] uppercase">
+                    {String(adminUser.username || 'A').slice(0, 2)}
+                  </span>
+                  <span className="hidden sm:inline">{adminUser.username}</span>
+                  <ChevronDown className="h-3.5 w-3.5 text-[#7B5163] dark:text-[#C9AAB5]" />
+                </button>
+
+                {profileMenuOpen && (
+                  <div className="glass-card-strong animate-panel-fade absolute right-0 mt-2 w-52 overflow-hidden rounded-2xl py-1.5 shadow-xl z-30">
+                    <div className="border-b border-[#A71940]/15 px-4 py-2 dark:border-[#D98A9E]/15">
+                      <p className="text-xs font-bold text-[#280D19] dark:text-[#F8EDEF]">
+                        {adminUser.username}
+                      </p>
+                      <p className="text-[11px] text-[#7B5163] dark:text-[#C9AAB5]">
+                        Authenticated Admin
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        navigateToPath('/');
+                      }}
+                      className="flex w-full items-center gap-2 px-4 py-2 text-xs font-medium text-[#280D19] transition hover:bg-[#A71940]/10 dark:text-[#F8EDEF] dark:hover:bg-[#401426]"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5 text-emerald-500" />
+                      <span>Public Blood Portal</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        handleLogout();
+                      }}
+                      className="flex w-full items-center gap-2 px-4 py-2 text-xs font-semibold text-[#A71940] transition hover:bg-[#A71940]/10 dark:text-[#E64B68] dark:hover:bg-[#401426]"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      <span>Sign Out</span>
+                    </button>
+                  </div>
+                )}
               </div>
-
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Sign Out</span>
-              </button>
             </div>
           </div>
 
           {/* Quick-Access Horizontal Pill Bar */}
-          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-t border-slate-100 bg-slate-50/70 px-4 py-2 sm:px-6">
+          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto border-t border-[#A71940]/12 px-4 py-2 dark:border-[#D98A9E]/15 sm:px-6">
             {QUICK_ACCESS_TABS.map((tabKey) => {
               const Icon = NAV_ICONS[tabKey] || Database;
               const isActive = activeTab === tabKey;
@@ -826,11 +973,15 @@ export default function App() {
                   onClick={() => handleNavigate(tabKey)}
                   className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all duration-200 ${
                     isActive
-                      ? 'bg-teal-600 text-white shadow-2xs'
-                      : 'bg-white text-slate-600 ring-1 ring-inset ring-slate-200/80 hover:bg-slate-100 hover:text-slate-900'
+                      ? 'bg-gradient-to-r from-[#A71940] to-[#E64B68] text-[#F8EDEF] shadow-xs'
+                      : 'glass-card-subtle text-[#5C3244] hover:text-[#280D19] dark:text-[#C9AAB5] dark:hover:text-[#F8EDEF]'
                   }`}
                 >
-                  <Icon className={`h-3.5 w-3.5 ${isActive ? 'text-white' : 'text-slate-400'}`} />
+                  <Icon
+                    className={`h-3.5 w-3.5 ${
+                      isActive ? 'text-[#F8EDEF]' : 'text-[#7B5163] dark:text-[#D98A9E]'
+                    }`}
+                  />
                   <span>{label}</span>
                 </button>
               );
@@ -842,7 +993,7 @@ export default function App() {
                 setQuickJumpQuery('');
                 setQuickJumpActiveIdx(0);
               }}
-              className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-dashed border-slate-300 bg-white/70 px-3 py-1.5 text-xs font-medium text-slate-500 transition hover:border-teal-400 hover:text-teal-700"
+              className="glass-card-subtle inline-flex shrink-0 items-center gap-1 rounded-xl border-dashed px-3 py-1.5 text-xs font-medium text-[#7B5163] transition hover:border-[#E64B68]/45 hover:text-[#A71940] dark:text-[#C9AAB5] dark:hover:text-[#F8EDEF]"
             >
               <span>All 12 Tables...</span>
             </button>
@@ -941,21 +1092,89 @@ export default function App() {
         </main>
       </div>
 
+      {/* Slide-In Notification Drawer */}
+      {notificationOpen && (
+        <div
+          className="animate-backdrop-fade fixed inset-0 z-50 flex justify-end bg-[#280D19]/60 backdrop-blur-xs"
+          onClick={() => setNotificationOpen(false)}
+        >
+          <aside
+            aria-label="System notifications drawer"
+            onClick={(e) => e.stopPropagation()}
+            className="glass-card-strong animate-drawer-right flex h-full w-full max-w-sm flex-col border-y-0 border-r-0"
+          >
+            <div className="flex items-center justify-between border-b border-[#A71940]/15 px-5 py-4 dark:border-[#D98A9E]/15">
+              <div className="flex items-center gap-2">
+                <Bell className="h-4 w-4 text-[#E64B68]" />
+                <span className="font-display text-sm font-extrabold text-[#280D19] dark:text-[#F8EDEF]">
+                  System Alerts
+                </span>
+                <span className="rounded-full bg-[#A71940]/15 px-2 py-0.5 text-[10px] font-bold text-[#A71940] dark:bg-[#E64B68]/20 dark:text-[#F8EDEF]">
+                  {adminAlerts.length} active
+                </span>
+              </div>
+              <button
+                type="button"
+                aria-label="Close notifications"
+                onClick={() => setNotificationOpen(false)}
+                className="rounded-lg p-1 text-[#7B5163] hover:bg-[#A71940]/10 hover:text-[#280D19] dark:text-[#C9AAB5] dark:hover:text-[#F8EDEF]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 divide-y divide-[#A71940]/10 overflow-y-auto dark:divide-[#D98A9E]/12">
+              {adminAlerts.length === 0 ? (
+                <p className="px-5 py-10 text-center text-xs text-[#7B5163] dark:text-[#C9AAB5]">
+                  No critical alerts right now.
+                </p>
+              ) : (
+                adminAlerts.map((al) => (
+                  <button
+                    key={al.id}
+                    type="button"
+                    onClick={() => {
+                      setNotificationOpen(false);
+                      handleNavigate(al.target);
+                    }}
+                    className="flex w-full items-start gap-3 px-5 py-4 text-left transition hover:bg-[#A71940]/8 dark:hover:bg-[#401426]/70"
+                  >
+                    <AlertTriangle
+                      className={`mt-0.5 h-4 w-4 shrink-0 ${
+                        al.severity === 'critical'
+                          ? 'text-[#E64B68]'
+                          : al.severity === 'warning'
+                            ? 'text-amber-500'
+                            : 'text-emerald-500'
+                      }`}
+                    />
+                    <div>
+                      <p className="text-xs font-bold text-[#280D19] dark:text-[#F8EDEF]">{al.title}</p>
+                      <p className="mt-0.5 text-[11px] text-[#5C3244] dark:text-[#C9AAB5]">{al.desc}</p>
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+          </aside>
+        </div>
+      )}
+
       {/* Quick Jump Command Palette */}
       {quickJumpOpen && (
         <div
-          className="animate-backdrop-fade fixed inset-0 z-50 flex items-start justify-center bg-slate-900/50 p-4 pt-20 backdrop-blur-xs"
+          className="animate-backdrop-fade fixed inset-0 z-50 flex items-start justify-center bg-[#280D19]/65 p-4 pt-20 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-label="Quick navigation command palette"
           onClick={() => setQuickJumpOpen(false)}
         >
           <div
-            className="animate-modal-enter w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            className="glass-card-strong animate-modal-enter w-full max-w-lg overflow-hidden rounded-2xl shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center gap-2.5 border-b border-slate-100 px-4 py-3">
-              <Search className="h-4 w-4 text-teal-600" />
+            <div className="flex items-center gap-2.5 border-b border-[#A71940]/15 px-4 py-3 dark:border-[#D98A9E]/15">
+              <Search className="h-4 w-4 text-[#E64B68]" />
               <input
                 ref={quickJumpInputRef}
                 type="text"
@@ -983,12 +1202,12 @@ export default function App() {
                   }
                 }}
                 placeholder="Jump to dashboard, blood stock, donors, tests..."
-                className="w-full text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                className="w-full bg-transparent text-sm text-[#280D19] placeholder:text-[#7B5163]/70 focus:outline-none dark:text-[#F8EDEF] dark:placeholder:text-[#C9AAB5]/65"
               />
               <button
                 type="button"
                 onClick={() => setQuickJumpOpen(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                className="rounded-lg p-1 text-[#7B5163] hover:bg-[#A71940]/10 hover:text-[#280D19] dark:text-[#C9AAB5] dark:hover:text-[#F8EDEF]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -996,7 +1215,7 @@ export default function App() {
 
             <div className="max-h-80 overflow-y-auto p-2">
               {quickJumpItems.length === 0 ? (
-                <p className="py-8 text-center text-xs text-slate-400">
+                <p className="py-8 text-center text-xs text-[#7B5163] dark:text-[#C9AAB5]">
                   No navigation targets matched &ldquo;{quickJumpQuery}&rdquo;.
                 </p>
               ) : (
@@ -1010,16 +1229,18 @@ export default function App() {
                       onMouseEnter={() => setQuickJumpActiveIdx(idx)}
                       onClick={item.action}
                       className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-xs transition ${
-                        active ? 'bg-teal-50 text-teal-900' : 'text-slate-700 hover:bg-slate-50'
+                        active
+                          ? 'bg-gradient-to-r from-[#A71940]/15 to-[#E64B68]/15 text-[#A71940] dark:from-[#A71940]/35 dark:to-[#E64B68]/25 dark:text-[#F8EDEF]'
+                          : 'text-[#5C3244] hover:bg-[#A71940]/8 dark:text-[#C9AAB5] dark:hover:bg-[#401426]/65'
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
                         <Icon
-                          className={`h-4 w-4 ${active ? 'text-teal-600' : 'text-slate-400'}`}
+                          className={`h-4 w-4 ${active ? 'text-[#E64B68]' : 'text-[#7B5163] dark:text-[#C9AAB5]'}`}
                         />
                         <span className="font-semibold">{item.label}</span>
                       </div>
-                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500">
+                      <span className="rounded-md bg-[#A71940]/10 px-2 py-0.5 text-[10px] font-medium text-[#A71940] dark:bg-[#280D19]/75 dark:text-[#D98A9E]">
                         {item.group}
                       </span>
                     </button>

@@ -113,20 +113,20 @@ export default function RecordModal({ entity, initialRow, onClose, onSaved }) {
 
   return (
     <div
-      className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+      className="animate-backdrop-fade fixed inset-0 z-50 flex items-center justify-center bg-[#280D19]/70 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="record-modal-title"
     >
-      <div className="animate-modal-enter w-full max-w-xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+      <div className="glass-card-strong animate-modal-enter w-full max-w-xl overflow-hidden rounded-3xl">
+        <div className="flex items-center justify-between border-b border-[#A71940]/15 px-6 py-4 dark:border-[#D98A9E]/15">
           <div>
-            <h3 id="record-modal-title" className="text-lg font-semibold text-slate-900">
+            <h3 id="record-modal-title" className="font-display text-lg font-extrabold text-[#280D19] dark:text-[#F8EDEF]">
               {isEditing
                 ? `Edit ${entity.singular} #${initialRow[entity.primaryKey]}`
                 : `Add New ${entity.singular}`}
             </h3>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#7B5163] dark:text-[#C9AAB5]">
               Target table: <code>{entity.key}</code>
             </p>
           </div>
@@ -134,7 +134,7 @@ export default function RecordModal({ entity, initialRow, onClose, onSaved }) {
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            className="rounded-xl p-1.5 text-[#7B5163] transition hover:bg-[#A71940]/10 hover:text-[#280D19] dark:text-[#C9AAB5] dark:hover:bg-[#401426] dark:hover:text-[#F8EDEF]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -142,7 +142,7 @@ export default function RecordModal({ entity, initialRow, onClose, onSaved }) {
 
         <form onSubmit={handleSubmit} className="max-h-[75vh] overflow-y-auto px-6 py-5 space-y-4">
           {error && (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
+            <div className="rounded-xl border border-[#E64B68]/35 bg-[#A71940]/12 px-3.5 py-2.5 text-xs font-medium text-[#A71940] dark:text-[#F8EDEF]">
               {error}
             </div>
           )}
@@ -154,9 +154,9 @@ export default function RecordModal({ entity, initialRow, onClose, onSaved }) {
 
               return (
                 <div key={field.key} className={fullWidth ? 'sm:col-span-2' : ''}>
-                  <label className="mb-1 block text-xs font-medium text-slate-700">
+                  <label className="mb-1 block text-xs font-semibold text-[#280D19] dark:text-[#F8EDEF]">
                     {field.label}
-                    {field.required && <span className="ml-0.5 text-teal-600">*</span>}
+                    {field.required && <span className="ml-0.5 text-[#E64B68]">*</span>}
                   </label>
 
                   {field.type === 'select' ? (
@@ -164,7 +164,7 @@ export default function RecordModal({ entity, initialRow, onClose, onSaved }) {
                       value={value}
                       required={field.required}
                       onChange={(e) => handleChange(field.key, e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                      className="w-full rounded-xl border border-[#A71940]/20 bg-white/85 px-3 py-2 text-sm text-[#280D19] focus:border-[#A71940] focus:outline-none focus:ring-2 focus:ring-[#A71940]/20 dark:border-[#D98A9E]/20 dark:bg-[#280D19]/85 dark:text-[#F8EDEF] dark:focus:border-[#E64B68]"
                     >
                       <option value="">Select {field.label}...</option>
                       {field.options.map((opt) => (
@@ -178,7 +178,7 @@ export default function RecordModal({ entity, initialRow, onClose, onSaved }) {
                       value={value}
                       required={field.required}
                       onChange={(e) => handleChange(field.key, e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                      className="w-full rounded-xl border border-[#A71940]/20 bg-white/85 px-3 py-2 text-sm text-[#280D19] focus:border-[#A71940] focus:outline-none focus:ring-2 focus:ring-[#A71940]/20 dark:border-[#D98A9E]/20 dark:bg-[#280D19]/85 dark:text-[#F8EDEF] dark:focus:border-[#E64B68]"
                     >
                       <option value="">Select {field.label}...</option>
                       {(relations[field.relationTable] || []).map((relRow) => (
@@ -201,30 +201,30 @@ export default function RecordModal({ entity, initialRow, onClose, onSaved }) {
                       maxLength={field.maxLength}
                       step={field.type === 'number' ? 'any' : undefined}
                       onChange={(e) => handleChange(field.key, e.target.value)}
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+                      className="w-full rounded-xl border border-[#A71940]/20 bg-white/85 px-3 py-2 text-sm text-[#280D19] focus:border-[#A71940] focus:outline-none focus:ring-2 focus:ring-[#A71940]/20 dark:border-[#D98A9E]/20 dark:bg-[#280D19]/85 dark:text-[#F8EDEF] dark:focus:border-[#E64B68]"
                     />
                   )}
 
                   {field.hint && (
-                    <p className="mt-1 text-[11px] text-slate-500">{field.hint}</p>
+                    <p className="mt-1 text-[11px] text-[#7B5163] dark:text-[#C9AAB5]">{field.hint}</p>
                   )}
                 </div>
               );
             })}
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 border-t border-slate-100 pt-4">
+          <div className="flex items-center justify-end gap-2.5 border-t border-[#A71940]/15 pt-4 dark:border-[#D98A9E]/15">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="glass-card-subtle rounded-xl px-4 py-2 text-sm font-semibold text-[#5C3244] hover:text-[#280D19] dark:text-[#C9AAB5] dark:hover:text-[#F8EDEF]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-xl bg-teal-600 px-4 py-2 text-sm font-medium text-white shadow-xs hover:bg-teal-700 disabled:opacity-60"
+              className="btn-crimson rounded-xl px-4 py-2 text-sm font-bold disabled:opacity-60"
             >
               {submitting ? 'Saving...' : isEditing ? 'Save Changes' : `Create ${entity.singular}`}
             </button>
