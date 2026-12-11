@@ -9,7 +9,7 @@ export default function AnimatedBackground({ variant = 'admin' }) {
 
   useEffect(() => {
     const el = containerRef.current;
-    if (!el) return undefined;
+    if (!el || variant === 'admin') return undefined;
 
     if (
       typeof window !== 'undefined' &&

@@ -29,7 +29,7 @@ export default function AmbientGlow({ variant = 'admin' }) {
 
       {/* Soft Ambient Light Orbs */}
       <div
-        className="animate-float-slow absolute -top-24 left-[18%] h-72 w-72 rounded-full"
+        className={`${isAdmin ? '' : 'animate-float-slow '}absolute -top-24 left-[18%] h-72 w-72 rounded-full`}
         style={{
           background: isDark
             ? isLogin
@@ -41,7 +41,7 @@ export default function AmbientGlow({ variant = 'admin' }) {
         }}
       />
       <div
-        className="animate-float-reverse absolute -bottom-24 right-[15%] h-80 w-80 rounded-full"
+        className={`${isAdmin ? '' : 'animate-float-reverse '}absolute -bottom-24 right-[15%] h-80 w-80 rounded-full`}
         style={{
           background: isDark
             ? isLogin
@@ -57,7 +57,7 @@ export default function AmbientGlow({ variant = 'admin' }) {
       <div className={`absolute inset-0 ${cellOpacity}`}>
         {/* Top-Right Concave Ring */}
         <div
-          className="animate-cell-float absolute -top-10 right-[6%] h-44 w-44 rounded-full will-change-transform"
+          className={`${isAdmin ? '' : 'animate-cell-float will-change-transform '}absolute -top-10 right-[6%] h-44 w-44 rounded-full`}
           style={{
             background: isDark
               ? 'radial-gradient(circle at 38% 38%, rgba(248,237,239,0.08) 0%, rgba(167,25,64,0.14) 48%, rgba(230,75,104,0.18) 72%, transparent 76%)'
@@ -68,7 +68,7 @@ export default function AmbientGlow({ variant = 'admin' }) {
 
         {/* Bottom-Left Concave Ring */}
         <div
-          className="animate-cell-float-slow absolute -bottom-12 left-[4%] h-52 w-52 rounded-full will-change-transform"
+          className={`${isAdmin ? '' : 'animate-cell-float-slow will-change-transform '}absolute -bottom-12 left-[4%] h-52 w-52 rounded-full`}
           style={{
             background: isDark
               ? 'radial-gradient(circle at 60% 42%, rgba(248,237,239,0.06) 0%, rgba(230,75,104,0.1) 50%, rgba(167,25,64,0.16) 74%, transparent 78%)'
@@ -79,7 +79,7 @@ export default function AmbientGlow({ variant = 'admin' }) {
 
         {/* Mid-Left Subtle Soft Rose Ring */}
         <div
-          className="animate-cell-float absolute top-[38%] -left-14 h-36 w-36 rounded-full will-change-transform"
+          className={`${isAdmin ? '' : 'animate-cell-float will-change-transform '}absolute top-[38%] -left-14 h-36 w-36 rounded-full`}
           style={{
             animationDuration: '28s',
             background: isDark
@@ -90,7 +90,7 @@ export default function AmbientGlow({ variant = 'admin' }) {
 
         {/* Mid-Right Translucent Cell */}
         <div
-          className="animate-cell-float-slow absolute bottom-[26%] -right-10 h-32 w-32 rounded-full will-change-transform"
+          className={`${isAdmin ? '' : 'animate-cell-float-slow will-change-transform '}absolute bottom-[26%] -right-10 h-32 w-32 rounded-full`}
           style={{
             background: isDark
               ? 'radial-gradient(circle at 40% 40%, rgba(248,237,239,0.07) 0%, rgba(230,75,104,0.1) 52%, rgba(167,25,64,0.14) 74%, transparent 78%)'

@@ -44,13 +44,13 @@ export default function MedicalNetworkPattern({ variant = 'admin' }) {
           d="M-60 540 C 240 440, 480 610, 760 470 C 960 370, 1100 420, 1260 320"
           stroke="url(#trailRuby)"
           strokeWidth="1.5"
-          className="animate-light-trail"
+          className={isAdmin ? '' : 'animate-light-trail'}
         />
         <path
           d="M-40 210 C 260 310, 520 140, 820 260 C 1020 340, 1120 200, 1260 150"
           stroke="url(#trailCrimson)"
           strokeWidth="1.25"
-          className="animate-light-trail"
+          className={isAdmin ? '' : 'animate-light-trail'}
           style={{ animationDuration: '19s', animationDelay: '-5s' }}
         />
         <defs>

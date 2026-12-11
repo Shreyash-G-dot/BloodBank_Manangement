@@ -187,7 +187,7 @@ export default function FloatingParticles({ variant = 'admin' }) {
     };
 
     drawFrame();
-    if (reducedMotion) {
+    if (reducedMotion || variant === 'admin') {
       window.addEventListener('resize', resize);
       return () => window.removeEventListener('resize', resize);
     }
