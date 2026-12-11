@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
+import { AnimatePresence, LayoutGroup } from 'framer-motion';
 import {
-  ArrowRight,
   Building2,
   Clock,
   Droplets,
@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
+import BloodGroupCard from './BloodGroupCard';
 import { useInViewOnce } from './useScrollReveal';
 
 const ORDERED_BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
@@ -185,127 +186,27 @@ export default function LiveBloodAvailabilitySection({
           {Array.from({ length: 8 }).map((_, idx) => (
             <div
               key={idx}
-              className="glass-card h-48 animate-pulse rounded-3xl p-5"
+              className="h-[228px] animate-pulse rounded-[20px] border border-[rgba(255,200,210,0.12)] bg-[#3A1020] p-5"
             />
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {filteredInventory.map((item, idx) => {
-            const units = item.total_units;
-            const pct = Math.min(100, Math.round((units / maxUnits) * 100));
-            const status = getStockStatus(units);
-
-            return (
-              <button
-                key={item.blood_group}
-                type="button"
-                onClick={() => setActiveCard(item)}
-                style={{ animationDelay: `${idx * 55}ms` }}
-                className={`glass-card group relative flex flex-col justify-between overflow-hidden rounded-3xl p-5 text-left transition-all duration-300 ease-out hover:-translate-y-1.5 hover:scale-[1.015] focus:outline-none focus:ring-2 focus:ring-[#E64B68]/40 ${status.borderHover} ${
-                  inView ? 'animate-slide-up' : 'opacity-0'
-                }`}
-              >
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#A71940] via-[#E64B68] to-[#D98A9E] opacity-75 transition-opacity duration-300 group-hover:opacity-100"
+        <LayoutGroup>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <AnimatePresence mode="popLayout">
+              {filteredInventory.map((item, idx) => (
+                <BloodGroupCard
+                  key={item.blood_group}
+                  item={item}
+                  index={idx}
+                  inView={inView}
+                  updatedLabel={updatedLabel}
+                  onClick={() => setActiveCard(item)}
                 />
-
-                <svg
-                  viewBox="0 0 80 100"
-                  fill="none"
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -right-3 -bottom-4 h-28 w-24 opacity-[0.06] transition-transform duration-500 group-hover:scale-110 group-hover:opacity-[0.1]"
-                >
-                  <path
-                    d="M40 6C40 6 72 42 72 64C72 81.67 57.67 96 40 96C22.33 96 8 81.67 8 64C8 42 40 6 40 6Z"
-                    fill={status.dropColor}
-                  />
-                </svg>
-
-                <div className="relative z-10 flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-3">
-                    <div
-                      className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${status.dropBg} ring-1 ring-inset ring-[#A71940]/15 transition-transform duration-300 group-hover:scale-105 dark:ring-[#D98A9E]/20`}
-                    >
-                      <svg
-                        viewBox="0 0 24 24"
-                        className="animate-drop-float h-6 w-6"
-                        fill="none"
-                      >
-                        <path
-                          d="M12 2.5C12 2.5 18.5 9.8 18.5 14.5C18.5 18.09 15.59 21 12 21C8.41 21 5.5 18.09 5.5 14.5C5.5 9.8 12 2.5 12 2.5Z"
-                          fill={status.dropColor}
-                        />
-                        <path
-                          d="M9.5 14.5C9.5 16.1 10.6 17.5 12 17.8"
-                          stroke="#F8EDEF"
-                          strokeWidth="1.5"
-                          strokeLinecap="round"
-                          opacity="0.75"
-                        />
-                      </svg>
-                    </div>
-                    <div>
-                      <span className="font-display block text-2xl font-extrabold tracking-tight text-[#280D19] dark:text-[#F8EDEF]">
-                        {item.blood_group}
-                      </span>
-                      <span className="text-[11px] font-medium text-[#7B5163] dark:text-[#C9AAB5]">
-                        {item.bank_count !== null
-                          ? `${item.bank_count} ${item.bank_count === 1 ? 'center' : 'centers'}`
-                          : 'Network total'}
-                      </span>
-                    </div>
-                  </div>
-
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ring-inset ${status.badgeCls}`}
-                  >
-                    <span className="relative flex h-1.5 w-1.5">
-                      {status.pulseDot && (
-                        <span
-                          className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${status.dotCls}`}
-                        />
-                      )}
-                      <span className={`relative inline-flex h-1.5 w-1.5 rounded-full ${status.dotCls}`} />
-                    </span>
-                    {status.label}
-                  </span>
-                </div>
-
-                <div className="relative z-10 mt-5 flex items-baseline justify-between">
-                  <div className="flex items-baseline gap-1.5">
-                    <span className="font-display text-4xl font-extrabold tabular-nums tracking-tight text-[#280D19] dark:text-[#F8EDEF]">
-                      {units}
-                    </span>
-                    <span className="text-xs font-semibold uppercase tracking-wider text-[#7B5163] dark:text-[#C9AAB5]">
-                      units
-                    </span>
-                  </div>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#A71940] opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100 -translate-x-1 dark:text-[#D98A9E]">
-                    Details
-                    <ArrowRight className="h-3 w-3" />
-                  </span>
-                </div>
-
-                <div className="relative z-10 mt-3 space-y-2">
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#A71940]/10 ring-1 ring-inset ring-[#A71940]/10 dark:bg-[#280D19]/75 dark:ring-[#D98A9E]/15">
-                    <div
-                      className={`h-full rounded-full bg-gradient-to-r transition-all duration-700 ease-out ${status.barCls} ${
-                        inView ? 'animate-bar-grow' : 'scale-x-0'
-                      }`}
-                      style={{ width: `${units > 0 ? Math.max(10, pct) : 0}%` }}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between text-[11px] text-[#7B5163] dark:text-[#C9AAB5]">
-                    <span>Updated {updatedLabel}</span>
-                    <span className="font-semibold tabular-nums">{pct}% cap</span>
-                  </div>
-                </div>
-              </button>
-            );
-          })}
-        </div>
+              ))}
+            </AnimatePresence>
+          </div>
+        </LayoutGroup>
       )}
 
       {activeCard && (
