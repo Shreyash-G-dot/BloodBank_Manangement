@@ -336,12 +336,30 @@ export const localStore = {
 
   getPublicOverview() {
     const db = loadDb();
-    const bloodInventory = BLOOD_GROUPS.map((group) => ({
-      blood_group: group,
-      total_units: db.blood_stock
-        .filter((s) => s.blood_group === group)
-        .reduce((sum, s) => sum + Number(s.units_available || 0), 0),
-    }));
+    const bankById = new Map(db.blood_bank.map((b) => [b.bank_id, b]));
+    const bloodInventory = BLOOD_GROUPS.map((group) => {
+      const matchingStocks = db.blood_stock.filter(
+        (s) => s.blood_group === group && Number(s.units_available || 0) > 0
+      );
+      const banks = matchingStocks.map((s) => {
+        const b = bankById.get(s.bank_id);
+        return {
+          bank_id: s.bank_id,
+          bank_name: b?.bank_name || `Center #${s.bank_id}`,
+          city: b?.city || '',
+          component_type: s.component_type || 'Whole Blood',
+          units_available: Number(s.units_available || 0),
+        };
+      });
+      return {
+        blood_group: group,
+        total_units: db.blood_stock
+          .filter((s) => s.blood_group === group)
+          .reduce((sum, s) => sum + Number(s.units_available || 0), 0),
+        bank_count: new Set(banks.map((b) => b.bank_id)).size,
+        banks,
+      };
+    });
 
     return {
       fetchedAt: new Date().toISOString(),
@@ -350,18 +368,27 @@ export const localStore = {
         total_banks: db.blood_bank.length,
         total_hospitals: db.hospital.length,
         total_donors: db.donor.length,
+        fulfilled_requests: db.blood_request.filter((r) => r.request_status === 'Done').length,
+        pending_requests: db.blood_request.filter((r) => r.request_status === 'Pending').length,
       },
       bloodInventory,
       bloodBanks: [...db.blood_bank]
         .sort((a, b) => String(a.bank_name).localeCompare(String(b.bank_name)))
-        .map(({ bank_id, bank_name, address, city, state, phone }) => ({
-          bank_id,
-          bank_name,
-          address,
-          city,
-          state,
-          phone,
-        })),
+        .map(({ bank_id, bank_name, address, city, state, phone }) => {
+          const bankStocks = db.blood_stock.filter(
+            (s) => s.bank_id === bank_id && Number(s.units_available || 0) > 0
+          );
+          return {
+            bank_id,
+            bank_name,
+            address,
+            city,
+            state,
+            phone,
+            available_groups: Array.from(new Set(bankStocks.map((s) => s.blood_group))),
+            total_units: bankStocks.reduce((sum, s) => sum + Number(s.units_available || 0), 0),
+          };
+        }),
     };
   },
 
