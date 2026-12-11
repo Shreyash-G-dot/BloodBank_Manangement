@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   UserCheck,
 } from 'lucide-react';
+import { ThemeToggle } from '../context/ThemeContext';
 import AmbientBackground from './AmbientBackground';
 import { BloodPulseLogo, HeartbeatMonitor } from './LoginVisuals';
 
@@ -82,13 +83,7 @@ export default function AdminLoginView({
 
   return (
     <div className="relative min-h-screen flex flex-col justify-center px-4 py-8 sm:px-6">
-      <AmbientBackground variant="public" />
-
-      {/* Subtle crimson-slate atmospheric wash */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 bg-gradient-to-br from-slate-900/10 via-red-100/35 to-rose-50/50"
-      />
+      <AmbientBackground variant="login" />
 
       <div className="relative z-10 mx-auto w-full max-w-5xl">
         {/* Top Navigation Pills */}
@@ -96,28 +91,31 @@ export default function AdminLoginView({
           <button
             type="button"
             onClick={onBackToPublic}
-            className="group inline-flex items-center gap-2 rounded-xl border border-slate-200/90 bg-white/95 px-4 py-2 text-xs font-semibold text-slate-700 shadow-xs backdrop-blur-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-red-300 hover:bg-red-50/60 hover:text-red-800 hover:shadow-md active:scale-[0.97]"
+            className="glass-card group inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold text-[#280D19] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#E64B68]/45 hover:text-[#A71940] active:scale-[0.97] dark:text-[#F8EDEF] dark:hover:text-[#D98A9E]"
           >
-            <ArrowLeft className="h-3.5 w-3.5 text-red-600 transition-transform duration-200 group-hover:-translate-x-1" />
+            <ArrowLeft className="h-3.5 w-3.5 text-[#E64B68] transition-transform duration-200 group-hover:-translate-x-1" />
             <span>Back to Public Portal</span>
           </button>
 
-          {onGoToCustomerLogin && (
-            <button
-              type="button"
-              onClick={onGoToCustomerLogin}
-              className="group inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50/95 px-4 py-2 text-xs font-semibold text-rose-700 shadow-xs backdrop-blur-xs transition-all duration-200 hover:-translate-y-0.5 hover:bg-red-600 hover:text-white hover:shadow-md hover:shadow-red-600/20 active:scale-[0.97]"
-            >
-              <UserCheck className="h-3.5 w-3.5" />
-              <span>Donor / Customer Login</span>
-              <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
-            </button>
-          )}
+          <div className="flex items-center gap-2">
+            <ThemeToggle compact />
+            {onGoToCustomerLogin && (
+              <button
+                type="button"
+                onClick={onGoToCustomerLogin}
+                className="btn-crimson group inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold"
+              >
+                <UserCheck className="h-3.5 w-3.5" />
+                <span>Donor / Customer Login</span>
+                <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+              </button>
+            )}
+          </div>
         </div>
 
-        <div className="grid overflow-hidden rounded-3xl border border-slate-200/90 bg-white/95 shadow-2xl shadow-slate-950/15 backdrop-blur-md md:grid-cols-12">
-          {/* Left Obsidian-Crimson Command Showcase + Live Heartbeat Telemetry */}
-          <div className="animate-slide-left relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-slate-950 via-red-950 to-slate-900 p-6 text-white sm:p-7 md:col-span-6">
+        <div className="glass-card-strong grid overflow-hidden rounded-3xl md:grid-cols-12">
+          {/* Left Deep Burgundy Command Showcase + Live Heartbeat Telemetry */}
+          <div className="animate-slide-left relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-[#280D19] via-[#401426] to-[#280D19] p-6 text-[#F8EDEF] sm:p-7 md:col-span-6">
             {/* Soft glowing crimson & slate orbs */}
             <div className="pointer-events-none absolute -top-24 -right-20 h-60 w-60 rounded-full bg-red-600/25 blur-3xl" />
             <div className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-rose-700/20 blur-3xl" />
@@ -221,17 +219,17 @@ export default function AdminLoginView({
             <div className="flex items-center gap-3.5">
               <BloodPulseLogo size="md" variant="admin" />
               <div>
-                <span className="inline-flex items-center gap-1 rounded-full bg-slate-900 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-red-300">
-                  <Lock className="h-3 w-3 text-red-400" /> Restricted Staff Portal
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#401426] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#D98A9E]">
+                  <Lock className="h-3 w-3 text-[#E64B68]" /> Restricted Staff Portal
                 </span>
-                <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">
+                <h1 className="font-display mt-1 text-2xl font-extrabold tracking-tight text-[#280D19] dark:text-[#F8EDEF]">
                   Admin Sign In
                 </h1>
               </div>
             </div>
 
-            <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-red-200/80 bg-red-50/70 px-3.5 py-2.5 text-xs text-red-950">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+            <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-[#A71940]/25 bg-[#A71940]/10 px-3.5 py-2.5 text-xs text-[#280D19] dark:border-[#D98A9E]/25 dark:bg-[#A71940]/20 dark:text-[#F8EDEF]">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#E64B68]" />
               <span>
                 {isSeedMode ? (
                   <>
@@ -245,7 +243,7 @@ export default function AdminLoginView({
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
               {error && (
-                <div className="animate-panel-fade rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700">
+                <div className="animate-panel-fade rounded-xl border border-[#E64B68]/35 bg-[#A71940]/12 px-3.5 py-2.5 text-xs font-medium text-[#A71940] dark:text-[#F8EDEF]">
                   {error}
                 </div>
               )}
@@ -253,7 +251,7 @@ export default function AdminLoginView({
               <div className="animate-slide-up" style={{ animationDelay: '70ms' }}>
                 <label
                   htmlFor="admin-username"
-                  className="mb-1.5 block text-xs font-semibold text-slate-700"
+                  className="mb-1.5 block text-xs font-semibold text-[#280D19] dark:text-[#F8EDEF]"
                 >
                   Admin Username
                 </label>
@@ -265,14 +263,14 @@ export default function AdminLoginView({
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="Enter admin username"
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-all duration-200 hover:border-red-300 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500/20"
+                  className="w-full rounded-xl border border-[#A71940]/20 bg-white/85 px-3.5 py-2.5 text-sm text-[#280D19] placeholder:text-[#7B5163]/60 transition-all duration-200 focus:border-[#A71940] focus:outline-none focus:ring-2 focus:ring-[#A71940]/20 dark:border-[#D98A9E]/20 dark:bg-[#280D19]/75 dark:text-[#F8EDEF] dark:placeholder:text-[#C9AAB5]/60 dark:focus:border-[#E64B68]"
                 />
               </div>
 
               <div className="animate-slide-up" style={{ animationDelay: '140ms' }}>
                 <label
                   htmlFor="admin-password"
-                  className="mb-1.5 block text-xs font-semibold text-slate-700"
+                  className="mb-1.5 block text-xs font-semibold text-[#280D19] dark:text-[#F8EDEF]"
                 >
                   Password
                 </label>
@@ -285,13 +283,13 @@ export default function AdminLoginView({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter admin password"
-                    className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-3.5 pr-10 text-sm text-slate-900 placeholder:text-slate-400 transition-all duration-200 hover:border-red-300 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500/20"
+                    className="w-full rounded-xl border border-[#A71940]/20 bg-white/85 py-2.5 pl-3.5 pr-10 text-sm text-[#280D19] placeholder:text-[#7B5163]/60 transition-all duration-200 focus:border-[#A71940] focus:outline-none focus:ring-2 focus:ring-[#A71940]/20 dark:border-[#D98A9E]/20 dark:bg-[#280D19]/75 dark:text-[#F8EDEF] dark:placeholder:text-[#C9AAB5]/60 dark:focus:border-[#E64B68]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 transition hover:bg-red-50 hover:text-red-600"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-[#7B5163] transition hover:text-[#A71940] dark:text-[#C9AAB5] dark:hover:text-[#E64B68]"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -301,23 +299,21 @@ export default function AdminLoginView({
               <button
                 type="submit"
                 disabled={submitting}
-                className="group inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-slate-900 via-red-900 to-red-700 px-4 py-3 text-sm font-bold text-white shadow-md shadow-red-950/25 transition-all duration-200 hover:-translate-y-0.5 hover:from-red-700 hover:via-red-600 hover:to-rose-600 hover:shadow-lg hover:shadow-red-600/30 active:scale-[0.98] disabled:opacity-60"
+                className="btn-crimson group inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold disabled:opacity-60"
               >
-                <Lock className="h-4 w-4 text-red-300 transition-transform duration-200 group-hover:scale-110 group-hover:text-white" />
+                <Lock className="h-4 w-4 text-[#F8EDEF]" />
                 <span>{submitting ? 'Verifying...' : 'Sign In to Admin Dashboard'}</span>
                 <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
               </button>
             </form>
 
-            {/* Mobile compact Heartbeat preview removed since showcase is always visible */}
-
             {onGoToCustomerLogin && (
-              <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 text-xs text-slate-500">
+              <div className="mt-6 flex items-center justify-between border-t border-[#A71940]/15 pt-4 text-xs text-[#5C3244] dark:border-[#D98A9E]/15 dark:text-[#C9AAB5]">
                 <span>Not an administrator?</span>
                 <button
                   type="button"
                   onClick={onGoToCustomerLogin}
-                  className="font-semibold text-red-600 transition hover:text-red-700 hover:underline"
+                  className="font-semibold text-[#A71940] transition hover:underline dark:text-[#E64B68]"
                 >
                   Go to Customer Login →
                 </button>

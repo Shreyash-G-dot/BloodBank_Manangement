@@ -1,6 +1,13 @@
 import { API_CONFIG, ENDPOINTS } from '../config/api';
 import { apiRequest } from './apiClient';
-import { mockService } from './mockService';
+
+let mockServicePromise = null;
+function getMockService() {
+  if (!mockServicePromise) {
+    mockServicePromise = import('./mockService').then((m) => m.mockService);
+  }
+  return mockServicePromise;
+}
 
 export const bloodBankService = {
   isSeedMode() {
@@ -9,7 +16,8 @@ export const bloodBankService = {
 
   async getHealth() {
     if (API_CONFIG.enableSeedData) {
-      return mockService.getHealth();
+      const mock = await getMockService();
+      return mock.getHealth();
     }
     try {
       return await apiRequest(ENDPOINTS.health, { includeAuth: false });
@@ -28,28 +36,32 @@ export const bloodBankService = {
 
   async getPublicOverview() {
     if (API_CONFIG.enableSeedData) {
-      return mockService.getPublicOverview();
+      const mock = await getMockService();
+      return mock.getPublicOverview();
     }
     return apiRequest(ENDPOINTS.publicOverview, { includeAuth: false });
   },
 
   async getDashboard() {
     if (API_CONFIG.enableSeedData) {
-      return mockService.getDashboard();
+      const mock = await getMockService();
+      return mock.getDashboard();
     }
     return apiRequest(ENDPOINTS.dashboard);
   },
 
   async getTableRows(tableName) {
     if (API_CONFIG.enableSeedData) {
-      return mockService.getTableRows(tableName);
+      const mock = await getMockService();
+      return mock.getTableRows(tableName);
     }
     return apiRequest(ENDPOINTS.tables.list(tableName));
   },
 
   async createRow(tableName, payload) {
     if (API_CONFIG.enableSeedData) {
-      return mockService.createRow(tableName, payload);
+      const mock = await getMockService();
+      return mock.createRow(tableName, payload);
     }
     return apiRequest(ENDPOINTS.tables.list(tableName), {
       method: 'POST',
@@ -59,7 +71,8 @@ export const bloodBankService = {
 
   async updateRow(tableName, id, payload) {
     if (API_CONFIG.enableSeedData) {
-      return mockService.updateRow(tableName, id, payload);
+      const mock = await getMockService();
+      return mock.updateRow(tableName, id, payload);
     }
     return apiRequest(ENDPOINTS.tables.byId(tableName, id), {
       method: 'PUT',
@@ -69,7 +82,8 @@ export const bloodBankService = {
 
   async deleteRow(tableName, id) {
     if (API_CONFIG.enableSeedData) {
-      return mockService.deleteRow(tableName, id);
+      const mock = await getMockService();
+      return mock.deleteRow(tableName, id);
     }
     return apiRequest(ENDPOINTS.tables.byId(tableName, id), {
       method: 'DELETE',

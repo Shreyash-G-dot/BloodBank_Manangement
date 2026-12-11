@@ -1,6 +1,13 @@
 import { API_CONFIG, ENDPOINTS } from '../config/api';
 import { apiRequest, getStoredToken, setStoredToken } from './apiClient';
-import { mockService } from './mockService';
+
+let mockServicePromise = null;
+function getMockService() {
+  if (!mockServicePromise) {
+    mockServicePromise = import('./mockService').then((m) => m.mockService);
+  }
+  return mockServicePromise;
+}
 
 export const authService = {
   getToken: getStoredToken,
@@ -8,7 +15,8 @@ export const authService = {
 
   async login(username, password) {
     if (API_CONFIG.enableSeedData) {
-      return mockService.login(username, password);
+      const mock = await getMockService();
+      return mock.login(username, password);
     }
     const data = await apiRequest(ENDPOINTS.auth.login, {
       method: 'POST',
@@ -21,14 +29,16 @@ export const authService = {
 
   async getMe() {
     if (API_CONFIG.enableSeedData) {
-      return mockService.getMe();
+      const mock = await getMockService();
+      return mock.getMe();
     }
     return apiRequest(ENDPOINTS.auth.me);
   },
 
   async logout() {
     if (API_CONFIG.enableSeedData) {
-      return mockService.logout();
+      const mock = await getMockService();
+      return mock.logout();
     }
     try {
       if (getStoredToken()) {
