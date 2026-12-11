@@ -69,31 +69,29 @@
 @layer components {
   .glass-card {
     background: var(--bg-glass);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     border: 1px solid var(--border-glass);
     box-shadow: var(--shadow-glass);
   }
 
   .glass-card-strong {
     background: var(--bg-glass-strong);
-    backdrop-filter: blur(22px);
-    -webkit-backdrop-filter: blur(22px);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     border: 1px solid var(--border-glass-strong);
     box-shadow: var(--shadow-glass);
   }
 
   .glass-card-subtle {
     background: var(--bg-glass-subtle);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
     border: 1px solid var(--border-glass);
   }
 
   .glass-table-container {
     background: var(--bg-glass);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     border: 1px solid var(--border-glass);
     box-shadow: var(--shadow-glass);
   }
@@ -387,6 +385,35 @@
   }
 }
 
+@keyframes bloodWaveDriftA {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes bloodWaveDriftB {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes amberBorderPulse {
+  0%, 100% {
+    border-color: rgba(245, 158, 11, 0.32);
+    box-shadow: 0 10px 28px -10px rgba(10, 2, 6, 0.65), 0 0 0 0 rgba(245, 158, 11, 0);
+  }
+  50% {
+    border-color: rgba(251, 191, 36, 0.7);
+    box-shadow: 0 10px 28px -10px rgba(10, 2, 6, 0.65), 0 0 16px -2px rgba(245, 158, 11, 0.22);
+  }
+}
+
 .animate-page-enter {
   animation: pageEnter 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -492,6 +519,26 @@
   animation: lightTrailFlow 14s linear infinite;
 }
 
+.blood-wave-a {
+  animation: bloodWaveDriftA 6.8s linear infinite;
+}
+
+.blood-wave-b {
+  animation: bloodWaveDriftB 8s linear infinite;
+}
+
+.blood-bag-card:hover .blood-wave-a {
+  animation-duration: 3.6s;
+}
+
+.blood-bag-card:hover .blood-wave-b {
+  animation-duration: 4.4s;
+}
+
+.animate-amber-pulse {
+  animation: amberBorderPulse 2.5s ease-in-out infinite;
+}
+
 /* Hide scrollbars cleanly for horizontal pill navbars */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
@@ -529,7 +576,10 @@
   .animate-mesh-rose,
   .animate-cell-float,
   .animate-cell-float-slow,
-  .animate-light-trail {
+  .animate-light-trail,
+  .blood-wave-a,
+  .blood-wave-b,
+  .animate-amber-pulse {
     animation: none !important;
   }
 }

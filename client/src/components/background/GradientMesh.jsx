@@ -29,7 +29,7 @@ export default function GradientMesh({ variant = 'admin' }) {
 
       {/* Crimson Ambient Light Source — Top-Left Organic Drift */}
       <div
-        className="animate-mesh-x absolute -top-[16%] -left-[10%] h-[72vh] w-[72vw] max-w-[920px] rounded-full will-change-transform"
+        className={`${isAdmin ? '' : 'animate-mesh-x will-change-transform '}absolute -top-[16%] -left-[10%] h-[72vh] w-[72vw] max-w-[920px] rounded-full`}
         style={{
           background: `radial-gradient(circle at center, rgba(167, 25, 64, ${crimsonOpacity}) 0%, rgba(64, 20, 38, ${
             crimsonOpacity * 0.45
@@ -39,7 +39,7 @@ export default function GradientMesh({ variant = 'admin' }) {
 
       {/* Ruby Ambient Light Source — Bottom-Right Organic Drift */}
       <div
-        className="animate-mesh-y absolute -right-[12%] -bottom-[14%] h-[74vh] w-[74vw] max-w-[940px] rounded-full will-change-transform"
+        className={`${isAdmin ? '' : 'animate-mesh-y will-change-transform '}absolute -right-[12%] -bottom-[14%] h-[74vh] w-[74vw] max-w-[940px] rounded-full`}
         style={{
           background: `radial-gradient(circle at center, rgba(230, 75, 104, ${rubyOpacity}) 0%, rgba(167, 25, 64, ${
             rubyOpacity * 0.45
@@ -49,7 +49,7 @@ export default function GradientMesh({ variant = 'admin' }) {
 
       {/* Soft Rose Center-Right Ambient Wash */}
       <div
-        className="animate-mesh-rose absolute top-[12%] right-[6%] h-[58vh] w-[58vw] max-w-[780px] rounded-full will-change-transform"
+        className={`${isAdmin ? '' : 'animate-mesh-rose will-change-transform '}absolute top-[12%] right-[6%] h-[58vh] w-[58vw] max-w-[780px] rounded-full`}
         style={{
           background: isDark
             ? `radial-gradient(circle at center, rgba(217, 138, 158, ${roseOpacity}) 0%, rgba(167, 25, 64, 0.08) 50%, transparent 75%)`
@@ -59,7 +59,7 @@ export default function GradientMesh({ variant = 'admin' }) {
 
       {/* Subtle Deep Wine Highlight (Bottom Left) */}
       <div
-        className="animate-mesh-x absolute -bottom-[12%] left-[8%] h-[50vh] w-[50vw] max-w-[680px] rounded-full will-change-transform"
+        className={`${isAdmin ? '' : 'animate-mesh-x will-change-transform '}absolute -bottom-[12%] left-[8%] h-[50vh] w-[50vw] max-w-[680px] rounded-full`}
         style={{
           animationDuration: '29s',
           background: `radial-gradient(circle at center, rgba(167, 25, 64, ${

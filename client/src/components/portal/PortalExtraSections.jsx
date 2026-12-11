@@ -1,71 +1,47 @@
 import {
   Activity,
   ArrowRight,
-  Building2,
-  CheckCircle2,
-  ClipboardCheck,
-  Droplets,
-  Eye,
   Heart,
   HeartHandshake,
-  Hospital,
-  Network,
   ShieldCheck,
   Sparkles,
-  Users,
-  Zap,
 } from 'lucide-react';
-import { useAnimatedCounter, useInViewOnce } from './useScrollReveal';
-
-function StatTile({ icon: Icon, value, label, sublabel, accentCls, active }) {
-  const animatedValue = useAnimatedCounter(value, active);
-  return (
-    <div className="glass-card group relative overflow-hidden rounded-3xl p-6 transition-all duration-300 hover:-translate-y-1 hover:border-[#E64B68]/40">
-      <div className="flex items-center justify-between">
-        <span className={`flex h-11 w-11 items-center justify-center rounded-2xl ${accentCls}`}>
-          <Icon className="h-5 w-5" />
-        </span>
-        <span className="text-[11px] font-bold uppercase tracking-wider text-[#7B5163] dark:text-[#C9AAB5]">
-          Live Record
-        </span>
-      </div>
-      <p className="font-display mt-4 text-3xl font-extrabold tabular-nums tracking-tight text-[#280D19] dark:text-[#F8EDEF] sm:text-4xl">
-        {animatedValue}
-      </p>
-      <p className="mt-1 text-sm font-bold text-[#280D19] dark:text-[#F8EDEF]">{label}</p>
-      <p className="mt-0.5 text-xs text-[#5C3244] dark:text-[#C9AAB5]">{sublabel}</p>
-    </div>
-  );
-}
+import FeatureCard from './FeatureCard';
+import StatStrip from './StatStrip';
+import { useInViewOnce } from './useScrollReveal';
 
 const PLATFORM_FEATURES = [
   {
+    number: '01',
+    iconKind: 'lightning',
+    accent: 'crimson',
     title: 'Faster Blood Discovery',
     description:
       'Filter all eight blood groups at a glance to spot healthy reserves, low stock alerts, and critical shortages immediately.',
-    icon: Zap,
-    iconBg: 'bg-[#A71940]/12 text-[#A71940] dark:bg-[#A71940]/30 dark:text-[#E64B68]',
   },
   {
+    number: '02',
+    iconKind: 'network',
+    accent: 'teal',
     title: 'Connected Blood Bank Network',
     description:
       'Browse registered regional blood banks by city and available blood group with direct click-to-call contact details.',
-    icon: Network,
-    iconBg: 'bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
   },
   {
+    number: '03',
+    iconKind: 'eye',
+    accent: 'rose',
     title: 'Transparent Availability',
     description:
       'Every count reflects live backend inventory records with accurate sync timestamps—never static placeholders.',
-    icon: Eye,
-    iconBg: 'bg-[#401426]/12 text-[#401426] dark:bg-[#D98A9E]/15 dark:text-[#D98A9E]',
   },
   {
+    number: '04',
+    iconKind: 'clipboard',
+    accent: 'amber',
     title: 'Simplified Blood Requests',
     description:
       'Hospital teams and administrators coordinate requests, lab screening, and unit issuance in one unified ledger.',
-    icon: ClipboardCheck,
-    iconBg: 'bg-amber-500/12 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
   },
 ];
 
@@ -74,15 +50,12 @@ export default function PortalExtraSections({
   onRegisterDonor,
   onFindBlood,
 }) {
-  const [statsRef, statsInView] = useInViewOnce({ threshold: 0.15 });
   const [featuresRef, featuresInView] = useInViewOnce({ threshold: 0.12 });
-
-  const hasFulfilled = typeof summary.fulfilled_requests === 'number';
 
   return (
     <div className="space-y-14">
-      {/* A. Impact Statistics */}
-      <section ref={statsRef} aria-label="Network impact statistics" className="space-y-6">
+      {/* A. Impact Statistics — The Pulse Strip */}
+      <section aria-label="Network impact statistics" className="space-y-6">
         <div className="max-w-2xl space-y-2">
           <span className="glass-card-subtle inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold text-[#A71940] dark:text-[#D98A9E]">
             <Activity className="h-3.5 w-3.5" />
@@ -95,47 +68,11 @@ export default function PortalExtraSections({
             Live figures from our connected blood banks, voluntary donors, and fulfilled hospital requests.
           </p>
         </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatTile
-            icon={Users}
-            value={summary.total_donors ?? 0}
-            label="Registered Donors"
-            sublabel="Voluntary donors in network"
-            accentCls="bg-[#A71940]/12 text-[#A71940] dark:bg-[#A71940]/30 dark:text-[#E64B68]"
-            active={statsInView}
-          />
-          <StatTile
-            icon={Building2}
-            value={summary.total_banks ?? 0}
-            label="Partner Blood Banks"
-            sublabel="Connected regional facilities"
-            accentCls="bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300"
-            active={statsInView}
-          />
-          <StatTile
-            icon={hasFulfilled ? CheckCircle2 : Hospital}
-            value={hasFulfilled ? summary.fulfilled_requests : (summary.total_hospitals ?? 0)}
-            label={hasFulfilled ? 'Requests Fulfilled' : 'Partner Hospitals'}
-            sublabel={
-              hasFulfilled
-                ? 'Completed blood requests'
-                : 'Connected care institutions'
-            }
-            accentCls="bg-[#401426]/12 text-[#401426] dark:bg-[#D98A9E]/15 dark:text-[#D98A9E]"
-            active={statsInView}
-          />
-          <StatTile
-            icon={Droplets}
-            value={8}
-            label="Blood Groups Supported"
-            sublabel="Full ABO & RhD tracking"
-            accentCls="bg-[#E64B68]/12 text-[#E64B68] dark:bg-[#E64B68]/25 dark:text-[#F8EDEF]"
-            active={statsInView}
-          />
-        </div>
+
+        <StatStrip summary={summary} />
       </section>
 
-      {/* B. Why Choose Our Platform? */}
+      {/* B. Why Choose Our Platform? — Patient File Cards */}
       <section ref={featuresRef} className="space-y-6">
         <div className="max-w-2xl space-y-2">
           <span className="glass-card-subtle inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold text-[#A71940] dark:text-[#D98A9E]">
@@ -150,31 +87,19 @@ export default function PortalExtraSections({
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {PLATFORM_FEATURES.map((feat, idx) => {
-            const Icon = feat.icon;
-            return (
-              <div
-                key={feat.title}
-                style={{ animationDelay: `${idx * 70}ms` }}
-                className={`glass-card group rounded-3xl p-6 transition-all duration-300 hover:-translate-y-1.5 hover:border-[#E64B68]/40 ${
-                  featuresInView ? 'animate-slide-up' : 'opacity-0'
-                }`}
-              >
-                <div
-                  className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-105 ${feat.iconBg}`}
-                >
-                  <Icon className="h-6 w-6" />
-                </div>
-                <h3 className="font-display mt-4 text-base font-extrabold text-[#280D19] dark:text-[#F8EDEF]">
-                  {feat.title}
-                </h3>
-                <p className="mt-2 text-xs leading-relaxed text-[#5C3244] dark:text-[#C9AAB5]">
-                  {feat.description}
-                </p>
-              </div>
-            );
-          })}
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {PLATFORM_FEATURES.map((feat, idx) => (
+            <FeatureCard
+              key={feat.number}
+              number={feat.number}
+              title={feat.title}
+              description={feat.description}
+              iconKind={feat.iconKind}
+              accent={feat.accent}
+              index={idx}
+              inView={featuresInView}
+            />
+          ))}
         </div>
       </section>
 

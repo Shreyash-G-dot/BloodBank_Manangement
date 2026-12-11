@@ -1,16 +1,18 @@
 import { Heart, ShieldCheck, ThermometerSnowflake } from 'lucide-react';
 
-export function BloodPulseLogo({ size = 'md', variant = 'customer' }) {
+export function BloodPulseLogo({ size = 'md', variant = 'customer', pulse = true }) {
   const dims = size === 'lg' ? 'h-14 w-14' : 'h-11 w-11';
   const isAdmin = variant === 'admin';
 
   return (
     <div className={`relative flex ${dims} shrink-0 items-center justify-center`}>
-      <span
-        className={`animate-pulse-soft absolute inset-0 rounded-2xl ${
-          isAdmin ? 'bg-[#A71940]/45' : 'bg-[#E64B68]/40'
-        }`}
-      />
+      {pulse && (
+        <span
+          className={`animate-pulse-soft absolute inset-0 rounded-2xl ${
+            isAdmin ? 'bg-[#A71940]/45' : 'bg-[#E64B68]/40'
+          }`}
+        />
+      )}
       <div
         className="relative flex h-full w-full items-center justify-center rounded-2xl bg-gradient-to-br from-[#A71940] via-[#E64B68] to-[#401426] shadow-lg shadow-[#A71940]/35 ring-1 ring-[#D98A9E]/35 transition-transform duration-300 hover:scale-105"
       >
