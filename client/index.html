@@ -1,17 +1,41 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="HemoPulse — Blood Bank Management System for real-time blood group availability, partner centers, and hospital inventory operations."
+      content="HemoPulse — Blood Bank Management System connecting donors, hospitals, and verified blood banks with real-time blood group availability."
     />
-    <meta name="theme-color" content="#0d9488" />
+    <meta name="theme-color" content="#280D19" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('hemopulse_theme');
+          var theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
+          document.documentElement.classList.toggle('dark', theme === 'dark');
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {}
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      />
+    </noscript>
     <title>HemoPulse — Blood Bank Management System</title>
   </head>
-  <body class="bg-slate-50 text-slate-900 antialiased">
+  <body class="bg-[#F8EDEF] text-[#280D19] dark:bg-[#280D19] dark:text-[#F8EDEF] antialiased selection:bg-[#A71940]/25 selection:text-[#E64B68]">
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

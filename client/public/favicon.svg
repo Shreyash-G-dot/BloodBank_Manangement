@@ -1,5 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="16" fill="#0D9488"/>
-  <path d="M32 14C32 14 45 28.5 45 37.5C45 44.9558 39.1797 51 32 51C24.8203 51 19 44.9558 19 37.5C19 28.5 32 14 32 14Z" fill="#FFFFFF"/>
-  <path d="M27.5 36.5C27.5 39.2 29.3 41.5 32 42" stroke="#0D9488" stroke-width="2.5" stroke-linecap="round"/>
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#401426"/>
+      <stop offset="100%" stop-color="#280D19"/>
+    </linearGradient>
+    <linearGradient id="dropGrad" x1="18" y1="12" x2="46" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E64B68"/>
+      <stop offset="100%" stop-color="#A71940"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#bgGrad)"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="14.5" stroke="#D98A9E" stroke-opacity="0.35" stroke-width="1.5"/>
+  <path d="M32 13C32 13 46 28.5 46 38C46 45.732 39.732 52 32 52C24.268 52 18 45.732 18 38C18 28.5 32 13 32 13Z" fill="url(#dropGrad)"/>
+  <path d="M21 37.5H26.5L29 31.5L32.2 43L35.2 33.5L37.5 37.5H43" stroke="#F8EDEF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
