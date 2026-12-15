@@ -6,6 +6,7 @@ from rest_framework.test import APITestCase
 from rest_framework import status
 from rest_framework_simplejwt.tokens import AccessToken
 from google.auth.exceptions import InvalidValue
+from .views import AdminAuthThrottle, CustomerAuthThrottle, GoogleAuthThrottle, RefreshAuthThrottle
 from .models import User
 
 VALID={'iss':'https://accounts.google.com','aud':'test-client','sub':'google-sub-123','email':'member@example.com','email_verified':True,'iat':int(time.time()),'name':'Test Member','given_name':'Test','family_name':'Member','picture':'https://example.com/p.png','locale':'en'}
@@ -14,6 +15,15 @@ class ThrottledAuthTests(APITestCase):
     def setUp(self):
         super().setUp()
         cache.clear()
+
+    def test_auth_endpoint_throttles_use_independent_buckets(self):
+        scopes = {
+            AdminAuthThrottle.scope,
+            CustomerAuthThrottle.scope,
+            GoogleAuthThrottle.scope,
+            RefreshAuthThrottle.scope,
+        }
+        self.assertEqual(len(scopes), 4)
 
 @override_settings(CORS_ALLOWED_ORIGINS=['http://testserver'])
 class GoogleLoginTests(ThrottledAuthTests):
