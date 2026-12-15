@@ -92,14 +92,7 @@ function AppContent() {
   const initialRoute = parseRoute(window.location.pathname);
   const [routeState, setRouteState] = useState(initialRoute);
   const [adminUser, setAdminUser] = useState(null);
-  const [customerUser, setCustomerUser] = useState(() => {
-    try {
-      const saved = window.localStorage.getItem('hemopulse_customer_user');
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [customerUser, setCustomerUser] = useState(null);
   const [authChecking, setAuthChecking] = useState(true);
 
   const [tableFilterHint, setTableFilterHint] = useState({});
@@ -190,7 +183,8 @@ function AppContent() {
       try {
         const res = await authService.getMe();
         if (!cancelled) {
-          setAdminUser(res.user);
+          if (res.user?.role === 'admin') setAdminUser(res.user);
+          else if (res.user?.role === 'customer') setCustomerUser(res.user);
         }
       } catch {
         authService.clearToken();
@@ -299,24 +293,20 @@ function AppContent() {
     showToast('success', 'Signed out of Admin Portal.');
   };
 
-  const handleCustomerLogin = async (profile) => {
-    setCustomerUser(profile);
-    try {
-      window.localStorage.setItem('hemopulse_customer_user', JSON.stringify(profile));
-    } catch {
-      // Ignore storage errors in restricted environments
-    }
+  const handleCustomerLogin = useCallback(async (profile) => {
+    const user = profile.credential
+      ? await authService.loginWithGoogle(profile.credential)
+      : profile.action === 'register'
+        ? await authService.registerCustomer(profile.name, profile.email, profile.password)
+        : await authService.loginWithPassword(profile.email, profile.password);
+    setCustomerUser(user);
     navigateToPath('/');
-    showToast('success', `Welcome back, ${profile.name}!`);
-  };
+    showToast('success', `Signed in as ${user.name || user.email}.`);
+  }, [navigateToPath, showToast]);
 
-  const handleCustomerLogout = () => {
+  const handleCustomerLogout = async () => {
+    await authService.logout();
     setCustomerUser(null);
-    try {
-      window.localStorage.removeItem('hemopulse_customer_user');
-    } catch {
-      // Ignore storage errors
-    }
     showToast('success', 'Signed out of Donor & Customer Portal.');
   };
 

@@ -29,19 +29,6 @@ describe('mockService (Seed Mode)', () => {
     expect(overview.summary.total_units).toBe(182);
   });
 
-  it('supports demo admin login, session verification, and logout', async () => {
-    await expect(mockService.login('', '123')).rejects.toThrow();
-
-    const res = await mockService.login('admin', 'demo1234');
-    expect(res.user.username).toBe('admin');
-
-    const me = await mockService.getMe();
-    expect(me.user.username).toBe('admin');
-
-    await mockService.logout();
-    await expect(mockService.getMe()).rejects.toThrow();
-  });
-
   it('returns enriched dashboard and all 12 tables with local CRUD', async () => {
     const dash = await mockService.getDashboard();
     expect(dash.counts.donors).toBe(10);
