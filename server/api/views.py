@@ -26,6 +26,19 @@ logger = logging.getLogger(__name__)
 
 class AuthThrottle(AnonRateThrottle):
     rate = '10/minute'
+    scope = 'auth'
+
+class GoogleAuthThrottle(AuthThrottle):
+    scope = 'google_auth'
+
+class AdminAuthThrottle(AuthThrottle):
+    scope = 'admin_auth'
+
+class CustomerAuthThrottle(AuthThrottle):
+    scope = 'customer_auth'
+
+class RefreshAuthThrottle(AuthThrottle):
+    scope = 'token_refresh'
 
 class IsAdmin(permissions.BasePermission):
     def has_permission(self, request, view):
@@ -48,7 +61,7 @@ def auth_response(request, user, admin_compat=False):
 
 @api_view(['POST'])
 @permission_classes([permissions.AllowAny])
-@throttle_classes([AuthThrottle])
+@throttle_classes([GoogleAuthThrottle])
 def google_login(request):
     incoming=GoogleCredentialSerializer(data=request.data)
     if not incoming.is_valid():return Response(incoming.errors,status=400)
@@ -122,7 +135,7 @@ def google_login(request):
 
 @api_view(['POST'])
 @permission_classes([permissions.AllowAny])
-@throttle_classes([AuthThrottle])
+@throttle_classes([AdminAuthThrottle])
 def admin_login(request):
     incoming=AdminLoginSerializer(data=request.data)
     if not incoming.is_valid():return Response(incoming.errors,status=400)
@@ -147,7 +160,7 @@ def admin_login(request):
 
 @api_view(['POST'])
 @permission_classes([permissions.AllowAny])
-@throttle_classes([AuthThrottle])
+@throttle_classes([CustomerAuthThrottle])
 def customer_register(request):
     incoming=CustomerRegistrationSerializer(data=request.data)
     if not incoming.is_valid():return Response(incoming.errors,status=400)
@@ -168,7 +181,7 @@ def customer_register(request):
 
 @api_view(['POST'])
 @permission_classes([permissions.AllowAny])
-@throttle_classes([AuthThrottle])
+@throttle_classes([CustomerAuthThrottle])
 def customer_password_login(request):
     incoming=PasswordLoginSerializer(data=request.data)
     if not incoming.is_valid():return Response(incoming.errors,status=400)
@@ -206,7 +219,7 @@ def valid_csrf(request):
 
 @api_view(['POST'])
 @permission_classes([permissions.AllowAny])
-@throttle_classes([AuthThrottle])
+@throttle_classes([RefreshAuthThrottle])
 def refresh_token(request):
     if not valid_csrf(request): return Response({'error':'CSRF validation failed.'},status=403)
     raw=request.COOKIES.get('app_refresh')
