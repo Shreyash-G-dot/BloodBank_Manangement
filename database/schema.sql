@@ -1,6 +1,4 @@
-drop database if exists Blood_Bank_Management_System;
-create database if not exists Blood_Bank_Management_System;
-use Blood_Bank_Management_System;
+
 
 create table if not exists donor (
     donor_id int primary key,

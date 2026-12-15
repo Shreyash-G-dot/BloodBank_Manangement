@@ -16,13 +16,17 @@ if not SECRET_KEY or SECRET_KEY.lower().startswith(('replace','change_me','your_
     raise RuntimeError('Set DJANGO_SECRET_KEY to a generated random value in server/.env.')
 ALLOWED_HOSTS = [x.strip() for x in os.getenv('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',') if x.strip()]
 
+RENDER_EXTERNAL_HOSTNAME = os.getenv('RENDER_EXTERNAL_HOSTNAME')
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+
 INSTALLED_APPS = [
     'django.contrib.admin', 'django.contrib.auth', 'django.contrib.contenttypes',
     'django.contrib.sessions', 'django.contrib.messages', 'django.contrib.staticfiles',
     'rest_framework', 'rest_framework_simplejwt.token_blacklist', 'corsheaders', 'api',
 ]
 MIDDLEWARE = [
-    'django.middleware.security.SecurityMiddleware', 'corsheaders.middleware.CorsMiddleware',
+    'django.middleware.security.SecurityMiddleware','whitenoise.middleware.WhiteNoiseMiddleware', 'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware', 'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware', 'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware', 'django.middleware.clickjacking.XFrameOptionsMiddleware',
@@ -37,6 +41,8 @@ mysql_ssl = {key:value for key,value in {
 mysql_options = {'charset':'utf8mb4', 'connect_timeout':5}
 if mysql_ssl:
     mysql_options['ssl'] = mysql_ssl
+elif env_bool('DB_SSL_REQUIRED', False):
+    mysql_options['ssl']={'ca': None}
 DATABASES = {'default': {
     'ENGINE': os.getenv('DB_ENGINE', 'django.db.backends.mysql'),
     'NAME': os.getenv('DB_NAME', 'Blood_Bank_Management_System'),
@@ -55,6 +61,15 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 LANGUAGE_CODE = 'en-us'; TIME_ZONE = 'Asia/Kolkata'; USE_I18N = True; USE_TZ = True
 STATIC_URL = 'static/'; DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': ['rest_framework_simplejwt.authentication.JWTAuthentication'],
     'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
