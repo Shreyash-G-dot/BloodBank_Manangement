@@ -17,6 +17,11 @@ export const ENDPOINTS = {
     login: '/auth/login',
     me: '/auth/me',
     logout: '/auth/logout',
+    google: '/auth/google/',
+    password: '/auth/password/',
+    register: '/auth/register/',
+    refresh: '/auth/token/refresh/',
+    csrf: '/auth/csrf/',
   },
   dashboard: '/dashboard',
   tables: {

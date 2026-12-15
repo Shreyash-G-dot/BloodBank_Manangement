@@ -13,6 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "blood-bank-management-system": "file:..",
     "framer-motion": "^15.0.2",
     "lucide-react": "^0.475.0",
     "react": "^19.0.0",

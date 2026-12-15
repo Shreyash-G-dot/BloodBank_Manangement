@@ -1,44 +1,31 @@
 # HemoPulse — Blood Bank Management System
 
-React + Tailwind CSS frontend connected to a Node.js + Express REST API designed around the 12-table `Blood_Bank_Management_System` MySQL schema.
+React + Tailwind CSS frontend connected to a Django REST Framework API and the supplied 12-table `Blood_Bank_Management_System` MySQL schema.
 
-## Project Structure
+## Project structure
 
-- `database/schema.sql` — MySQL database schema and seed data for all 12 tables (`donor`, `hospital`, `recipient`, `blood_bank`, `blood_stock`, `blood_donation`, `blood_request`, `blood_transaction`, `doctor`, `staff`, `blood_test`, `appointment`).
-- `server/` — Node.js + Express + `mysql2` API server (`http://localhost:5000`). Uses `DB_MODE=auto`: connects to MySQL when configured and reachable, or automatically uses a persistent local JSON store (`server/data/local-db.json`) seeded from `schema.sql` so all API endpoints work immediately without MySQL setup.
-- `client/` — React + Vite + Tailwind CSS v4 frontend (`http://localhost:5173`).
+- `database/schema.sql` — supplied MySQL schema and seed statements for 12 clinical tables. Review before use: it starts with `DROP DATABASE`.
+- `server/` — Django + DRF API, Google Identity Services verification, JWT authentication and MySQL settings.
+- `client/` — React + Vite frontend.
 
-## Quick Start (Works Immediately)
+## Local setup
 
-1. From `c:\Users\ASUS\OneDrive\Desktop\BloodBank`, start both the Express API and React frontend:
-   ```bash
-   npm run dev
-   ```
-2. Open http://localhost:5173 in your browser.
-   - Without MySQL configured, the app runs against the persistent **Local Express API store** (`server/data/local-db.json`), and all dashboard views, filters, and CRUD operations work immediately.
+1. Copy `.env.example` to `server/.env`; configure MySQL, Django, Google and admin variables. Keep it out of Git.
+2. Copy `client/.env.example` to `client/.env` and set `VITE_GOOGLE_CLIENT_ID` to the same Web client ID.
+3. Install dependencies: `pip install -r server/requirements.txt`, `npm install`, and `npm --prefix client install`.
+4. Review the migration SQL before applying it to the intended database. Run `python server/manage.py migrate` to create the authentication and token blacklist tables. The 12 supplied clinical tables are unmanaged and not altered by Django migrations.
+5. Run `npm run dev` and open `http://localhost:5173`.
 
-## Admin Login & Public Portal Separation
+## Authentication and access
 
-- **Public Portal (`/`)**: Openly displays aggregate blood group availability and partner blood bank locations via `GET /api/public/overview` without exposing sensitive donor, recipient, lab test, or staff data.
-- **Admin Login (`/admin/login`) & Admin Dashboard (`/admin`)**: Protected by HMAC-signed session tokens (`POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`). All `/api/dashboard`, `/api/tables/*`, and resource CRUD endpoints require a valid `Authorization: Bearer <token>` header.
-- Configure admin credentials in `server/.env` (excluded from Git via `.gitignore`):
-  ```env
-  ADMIN_USERNAME=admin
-  ADMIN_PASSWORD=your_admin_password
-  AUTH_SECRET=your_random_secret
-  ```
+- Public portal: `GET /api/public/overview`.
+- Customer login: Google Identity Services or a separate email/password portal account. Google ID tokens are verified by Django at `POST /api/auth/google/`; password accounts use `/api/auth/register/` and `/api/auth/password/`.
+- Admin login: existing `/admin/login`, using `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `server/.env`.
+- Dashboard and table editing remain admin-only and use `Authorization: Bearer <access-token>`.
+- Refresh tokens are HttpOnly cookies, rotated and blacklisted at logout. The frontend keeps only the short-lived access token in `sessionStorage`.
 
-## Connecting to a Live MySQL Server Later
+## Database caution
 
-1. Run `database/schema.sql` in MySQL Workbench or MySQL CLI (`SOURCE database/schema.sql;`).
-2. Update `server/.env` with your MySQL host, port, user, and password:
-   ```env
-   PORT=5000
-   DB_MODE=auto
-   DB_HOST=localhost
-   DB_PORT=3306
-   DB_USER=root
-   DB_PASSWORD=your_mysql_password
-   DB_NAME=Blood_Bank_Management_System
-   ```
-3. Restart `npm run dev` — the top-right badge will switch to **MySQL Live**.
+`database/schema.sql` contains destructive `DROP DATABASE` setup statements and example inserts. Inspect it and back up any database before use; never run it blindly on production data.
+
+See [AUTH.md](AUTH.md), [AUTHENTICATION_SETUP.md](AUTHENTICATION_SETUP.md), [DATABASE_SETUP.md](DATABASE_SETUP.md), [API_DOCUMENTATION.md](API_DOCUMENTATION.md), and [DEPLOYMENT.md](DEPLOYMENT.md).

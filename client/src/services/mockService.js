@@ -1,7 +1,5 @@
 import { BLOOD_GROUPS, INITIAL_SEED_DATA, TABLE_PRIMARY_KEYS } from '../data/seedData';
-import { ApiError, getStoredToken, setStoredToken } from './apiClient';
-
-const SEED_TOKEN_PREFIX = 'seed-session:';
+import { ApiError } from './apiClient';
 let state = structuredClone(INITIAL_SEED_DATA);
 
 export function resetSeedStore() {
@@ -116,50 +114,6 @@ export const mockService = {
       database: 'Seed_Demo_Store',
       timestamp: new Date().toISOString(),
     };
-  },
-
-  async login(username, password) {
-    const cleanUser = String(username || '').trim();
-    const cleanPass = String(password || '');
-    if (!cleanUser || cleanPass.length < 4) {
-      throw new ApiError('Enter a username and a password (at least 4 characters) for Seed Demo mode.', {
-        status: 401,
-        code: 'UNAUTHORIZED',
-      });
-    }
-    const token = `${SEED_TOKEN_PREFIX}${cleanUser}`;
-    setStoredToken(token);
-    return {
-      token,
-      user: {
-        username: cleanUser,
-        role: 'admin',
-        mode: 'seed',
-      },
-    };
-  },
-
-  async getMe() {
-    const token = getStoredToken();
-    if (!token || !token.startsWith(SEED_TOKEN_PREFIX)) {
-      throw new ApiError('Admin session expired or missing.', {
-        status: 401,
-        code: 'UNAUTHORIZED',
-      });
-    }
-    const username = token.slice(SEED_TOKEN_PREFIX.length) || 'demo-admin';
-    return {
-      user: {
-        username,
-        role: 'admin',
-        mode: 'seed',
-      },
-    };
-  },
-
-  async logout() {
-    setStoredToken('');
-    return { ok: true };
   },
 
   async getPublicOverview() {

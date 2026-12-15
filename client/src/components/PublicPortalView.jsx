@@ -135,32 +135,7 @@ export default function PublicPortalView({
 
   const handleCustomerSubmit = async (e) => {
     e.preventDefault();
-    const cleanEmail = custEmail.trim();
-    if (!cleanEmail) {
-      setLoginError('Email or mobile number is required.');
-      return;
-    }
-    if (!custPassword || custPassword.length < 4) {
-      setLoginError('Password must be at least 4 characters.');
-      return;
-    }
-    setLoginError('');
-    setLoginSubmitting(true);
-    try {
-      if (onCustomerLogin) {
-        await onCustomerLogin({
-          name: custName.trim() || cleanEmail.split('@')[0] || 'Donor Member',
-          email: cleanEmail,
-          bloodGroup: custBloodGroup,
-        });
-      } else {
-        onGoToCustomerLogin?.();
-      }
-    } catch (err) {
-      setLoginError(err.message || 'Unable to sign in.');
-    } finally {
-      setLoginSubmitting(false);
-    }
+    onGoToCustomerLogin?.();
   };
 
   const handleAdminSubmit = async (e) => {
@@ -536,7 +511,7 @@ export default function PublicPortalView({
                   <div className="space-y-4 rounded-2xl border border-[#A71940]/20 bg-[#A71940]/8 p-5 dark:border-[#D98A9E]/25 dark:bg-[#280D19]/60">
                     <div className="flex items-center gap-3.5">
                       <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#A71940] to-[#E64B68] text-base font-extrabold text-[#F8EDEF] shadow-sm">
-                        {customerUser.bloodGroup}
+                        {customerUser.bloodGroup || 'All'}
                       </div>
                       <div>
                         <p className="text-sm font-bold text-[#280D19] dark:text-[#F8EDEF]">
@@ -545,7 +520,7 @@ export default function PublicPortalView({
                         <p className="text-xs text-[#5C3244] dark:text-[#C9AAB5]">
                           {customerUser.email} ·{' '}
                           <strong className="text-emerald-600 dark:text-emerald-400">
-                            {inventoryByGroup[customerUser.bloodGroup] ?? 0} units ready
+                            {customerUser.bloodGroup && customerUser.bloodGroup !== 'All' ? `${inventoryByGroup[customerUser.bloodGroup] ?? 0} units ready` : 'Portal account active'}
                           </strong>
                         </p>
                       </div>
@@ -554,12 +529,12 @@ export default function PublicPortalView({
                       <button
                         type="button"
                         onClick={() => {
-                          setSelectedGroup(customerUser.bloodGroup);
+                          setSelectedGroup(customerUser.bloodGroup || 'All');
                           scrollToSection('availability');
                         }}
                         className="btn-crimson inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold"
                       >
-                        <span>Filter {customerUser.bloodGroup} Stock</span>
+                        <span>{customerUser.bloodGroup && customerUser.bloodGroup !== 'All' ? `Filter ${customerUser.bloodGroup} Stock` : 'View All Blood Stock'}</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </button>
                       <button
@@ -573,7 +548,8 @@ export default function PublicPortalView({
                     </div>
                   </div>
                 ) : (
-                  <form onSubmit={handleCustomerSubmit} className="space-y-3.5">
+                  <>
+                  <form onSubmit={handleCustomerSubmit} className="hidden">
                     <div className="flex items-center justify-between">
                       <div>
                         <h3 className="font-display text-lg font-extrabold text-[#280D19] dark:text-[#F8EDEF]">
@@ -685,6 +661,18 @@ export default function PublicPortalView({
                       <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                     </button>
                   </form>
+                  <div className="space-y-3 rounded-2xl border border-[#A71940]/15 bg-white/55 p-4 dark:border-[#D98A9E]/20 dark:bg-[#280D19]/40">
+                    <div>
+                      <h3 className="font-display text-lg font-extrabold text-[#280D19] dark:text-[#F8EDEF]">Donor &amp; Customer Sign In</h3>
+                      <p className="text-xs text-[#5C3244] dark:text-[#C9AAB5]">Continue securely with your Google account.</p>
+                    </div>
+                    <button type="button" onClick={onGoToCustomerLogin} className="btn-crimson group inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold">
+                      <span className="font-extrabold">G</span>
+                      <span>Continue with Google</span>
+                      <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                    </button>
+                  </div>
+                  </>
                 )}
               </div>
             ) : (

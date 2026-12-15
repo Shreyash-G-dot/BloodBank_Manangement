@@ -1,19 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   ChevronLeft,
   ChevronRight,
   Droplets,
-  Eye,
-  EyeOff,
   Heart,
   HeartHandshake,
   Lock,
   Sparkles,
-  UserCheck,
 } from 'lucide-react';
-import { BLOOD_GROUPS } from '../config/entities';
 import { ThemeToggle } from '../context/ThemeContext';
 import AmbientBackground from './AmbientBackground';
 import { BloodPulseLogo, HeartbeatMonitor } from './LoginVisuals';
@@ -44,14 +40,54 @@ export default function CustomerLoginView({
   onBackToPublic,
   onGoToAdminLogin,
 }) {
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [bloodGroup, setBloodGroup] = useState('O+');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [slideIdx, setSlideIdx] = useState(0);
+  const [accountMode, setAccountMode] = useState('login');
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const customerLoginRef = useRef(onCustomerLogin);
+  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+  const googleConfigured = Boolean(googleClientId && !googleClientId.startsWith('your-') && !googleClientId.startsWith('CHANGE_ME'));
+
+  useEffect(() => { customerLoginRef.current = onCustomerLogin; }, [onCustomerLogin]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const mountButton = () => {
+      if (cancelled || !window.google?.accounts?.id) return;
+      if (!googleConfigured) return;
+      const target = document.getElementById('google-signin-button');
+      if (!target) return;
+      const credentialCallback = async ({ credential }) => {
+        if (!credential) { setError('Google did not return a sign-in credential. Please try again.'); return; }
+        setError(''); setSubmitting(true);
+        try { await customerLoginRef.current({ credential }); }
+        catch (err) { setError(err.message || 'Google sign-in failed.'); }
+        finally { setSubmitting(false); }
+      };
+      window.__bloodBankGoogleCredentialCallback = credentialCallback;
+      if (window.__bloodBankGoogleClientId !== googleClientId) {
+        window.google.accounts.id.initialize({
+          client_id: googleClientId,
+          callback: (response) => window.__bloodBankGoogleCredentialCallback?.(response),
+          auto_select: false,
+        });
+        window.__bloodBankGoogleClientId = googleClientId;
+      }
+      window.google.accounts.id.renderButton(target, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', width: Math.min(360, target.clientWidth || 360) });
+    };
+    if (window.google?.accounts?.id) mountButton();
+    else {
+      let script = document.querySelector('script[data-google-identity]');
+      if (!script) { script = document.createElement('script'); script.src='https://accounts.google.com/gsi/client'; script.async=true; script.defer=true; script.dataset.googleIdentity='true'; document.head.appendChild(script); }
+      script.addEventListener('load', mountButton);
+      script.addEventListener('error', () => setError('Could not load Google sign-in. Check your connection and retry.'));
+      return () => { cancelled=true; script.removeEventListener('load',mountButton); };
+    }
+    return () => { cancelled=true; };
+  }, [googleClientId, googleConfigured]);
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -62,24 +98,16 @@ export default function CustomerLoginView({
 
   const currentSlide = CUSTOMER_SLIDES[slideIdx];
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    const cleanEmail = email.trim();
-    if (!cleanEmail) {
-      setError('Email or phone number is required.');
-      return;
-    }
-    if (!password || password.length < 4) {
-      setError('Password must be at least 4 characters.');
-      return;
-    }
+  const handlePasswordSubmit = async (event) => {
+    event.preventDefault();
     setError('');
     setSubmitting(true);
     try {
       await onCustomerLogin({
-        name: name.trim() || cleanEmail.split('@')[0] || 'Donor Member',
-        email: cleanEmail,
-        bloodGroup,
+        action: accountMode === 'register' ? 'register' : 'login',
+        name: fullName.trim(),
+        email: email.trim(),
+        password,
       });
     } catch (err) {
       setError(err.message || 'Unable to sign in.');
@@ -141,7 +169,7 @@ export default function CustomerLoginView({
 
               {/* Floating Blood Group Pill */}
               <div className="animate-float-slow rounded-xl border border-red-400/35 bg-red-500/20 px-3 py-1.5 text-center backdrop-blur-xs">
-                <span className="block text-xs font-extrabold text-white">{bloodGroup}</span>
+                <span className="block text-xs font-extrabold text-white">All</span>
                 <span className="block text-[9px] font-semibold uppercase tracking-wider text-rose-200">
                   Selected
                 </span>
@@ -242,113 +270,59 @@ export default function CustomerLoginView({
               Sign in as a blood donor or patient family member to personalize blood group availability alerts and view nearby centers.
             </p>
 
-            {/* Interactive Blood Group Quick-Select Pills */}
-            <div className="mt-4">
-              <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[#7B5163] dark:text-[#C9AAB5]">
-                Select Your Blood Group
-              </span>
-              <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-8">
-                {BLOOD_GROUPS.map((grp) => {
-                  const active = bloodGroup === grp;
-                  return (
-                    <button
-                      key={grp}
-                      type="button"
-                      onClick={() => setBloodGroup(grp)}
-                      className={`rounded-xl py-1.5 text-xs font-extrabold transition-all duration-200 active:scale-95 ${
-                        active
-                          ? 'bg-gradient-to-br from-[#A71940] to-[#E64B68] text-[#F8EDEF] shadow-sm scale-105'
-                          : 'border border-[#A71940]/15 bg-[#F8EDEF]/70 text-[#280D19] hover:border-[#A71940]/45 dark:border-[#D98A9E]/20 dark:bg-[#280D19]/70 dark:text-[#F8EDEF]'
-                      }`}
-                    >
-                      {grp}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+            <div className="mt-5 space-y-4">
               {error && (
                 <div className="animate-panel-fade rounded-xl border border-[#E64B68]/35 bg-[#A71940]/12 px-3.5 py-2.5 text-xs font-medium text-[#A71940] dark:text-[#F8EDEF]">
                   {error}
                 </div>
               )}
 
-              <div className="animate-slide-up" style={{ animationDelay: '60ms' }}>
-                <label
-                  htmlFor="customer-name"
-                  className="mb-1.5 block text-xs font-semibold text-[#280D19] dark:text-[#F8EDEF]"
-                >
-                  Full Name
-                </label>
-                <input
-                  id="customer-name"
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Aarav Mehta"
-                  className="w-full rounded-xl border border-[#A71940]/20 bg-white/85 px-3.5 py-2.5 text-sm text-[#280D19] placeholder:text-[#7B5163]/60 transition-all duration-200 focus:border-[#A71940] focus:outline-none focus:ring-2 focus:ring-[#A71940]/20 dark:border-[#D98A9E]/20 dark:bg-[#280D19]/75 dark:text-[#F8EDEF] dark:placeholder:text-[#C9AAB5]/60 dark:focus:border-[#E64B68]"
-                />
-              </div>
-
-              <div className="animate-slide-up" style={{ animationDelay: '120ms' }}>
-                <label
-                  htmlFor="customer-email"
-                  className="mb-1.5 block text-xs font-semibold text-[#280D19] dark:text-[#F8EDEF]"
-                >
-                  Email or Mobile Number
-                </label>
-                <input
-                  id="customer-email"
-                  type="text"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="donor@example.com"
-                  className="w-full rounded-xl border border-[#A71940]/20 bg-white/85 px-3.5 py-2.5 text-sm text-[#280D19] placeholder:text-[#7B5163]/60 transition-all duration-200 focus:border-[#A71940] focus:outline-none focus:ring-2 focus:ring-[#A71940]/20 dark:border-[#D98A9E]/20 dark:bg-[#280D19]/75 dark:text-[#F8EDEF] dark:placeholder:text-[#C9AAB5]/60 dark:focus:border-[#E64B68]"
-                />
-              </div>
-
-              <div className="animate-slide-up" style={{ animationDelay: '180ms' }}>
-                <label
-                  htmlFor="customer-password"
-                  className="mb-1.5 block text-xs font-semibold text-[#280D19] dark:text-[#F8EDEF]"
-                >
-                  Password
-                </label>
-                <div className="relative">
-                  <input
-                    id="customer-password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="current-password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter your password"
-                    className="w-full rounded-xl border border-[#A71940]/20 bg-white/85 py-2.5 pl-3.5 pr-10 text-sm text-[#280D19] placeholder:text-[#7B5163]/60 transition-all duration-200 focus:border-[#A71940] focus:outline-none focus:ring-2 focus:ring-[#A71940]/20 dark:border-[#D98A9E]/20 dark:bg-[#280D19]/75 dark:text-[#F8EDEF] dark:placeholder:text-[#C9AAB5]/60 dark:focus:border-[#E64B68]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-[#7B5163] transition hover:text-[#A71940] dark:text-[#C9AAB5] dark:hover:text-[#E64B68]"
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              <p className="text-center text-xs text-[#5C3244] dark:text-[#C9AAB5]">{submitting ? 'Signing in securely…' : 'Continue securely with your Google account'}</p>
+              {googleConfigured ? (
+                <div id="google-signin-button" aria-busy={submitting} className={`flex min-h-11 justify-center ${submitting ? 'pointer-events-none opacity-60' : ''}`} />
+              ) : (
+                <div className="space-y-2">
+                  <button type="button" onClick={() => setError('Google sign-in is not configured yet. Add the same real client ID to server/.env and client/.env.')} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
+                    <span className="font-bold text-blue-600">G</span>
+                    Continue with Google
                   </button>
+                  <p className="text-center text-[11px] text-[#7B5163] dark:text-[#C9AAB5]">Google sign-in needs a client ID configured by the site owner.</p>
                 </div>
-              </div>
+              )}
+            </div>
 
-              <button
-                type="submit"
-                disabled={submitting}
-                className="btn-crimson group relative inline-flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl px-4 py-3 text-sm font-bold disabled:opacity-60"
-              >
-                <UserCheck className="h-4 w-4 transition-transform duration-200 group-hover:scale-110" />
-                <span>{submitting ? 'Signing In...' : 'Enter Donor Portal'}</span>
-                <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+            <div className="my-5 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-wider text-[#7B5163] dark:text-[#C9AAB5]">
+              <span className="h-px flex-1 bg-[#A71940]/15 dark:bg-[#D98A9E]/20" />
+              Or use email
+              <span className="h-px flex-1 bg-[#A71940]/15 dark:bg-[#D98A9E]/20" />
+            </div>
+
+            <form onSubmit={handlePasswordSubmit} className="space-y-3">
+              {accountMode === 'register' && (
+                <div>
+                  <label htmlFor="customer-full-name" className="mb-1 block text-xs font-semibold text-[#280D19] dark:text-[#F8EDEF]">Full name</label>
+                  <input id="customer-full-name" autoComplete="name" required maxLength={255} value={fullName} onChange={(event) => setFullName(event.target.value)} className="w-full rounded-xl border border-[#A71940]/20 bg-white/85 px-3.5 py-2.5 text-sm text-[#280D19] focus:border-[#A71940] focus:outline-none focus:ring-2 focus:ring-[#A71940]/20 dark:border-[#D98A9E]/20 dark:bg-[#280D19]/75 dark:text-[#F8EDEF]" />
+                </div>
+              )}
+              <div>
+                <label htmlFor="customer-account-email" className="mb-1 block text-xs font-semibold text-[#280D19] dark:text-[#F8EDEF]">Email</label>
+                <input id="customer-account-email" type="email" autoComplete="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} className="w-full rounded-xl border border-[#A71940]/20 bg-white/85 px-3.5 py-2.5 text-sm text-[#280D19] focus:border-[#A71940] focus:outline-none focus:ring-2 focus:ring-[#A71940]/20 dark:border-[#D98A9E]/20 dark:bg-[#280D19]/75 dark:text-[#F8EDEF]" />
+              </div>
+              <div>
+                <label htmlFor="customer-account-password" className="mb-1 block text-xs font-semibold text-[#280D19] dark:text-[#F8EDEF]">Password</label>
+                <input id="customer-account-password" type="password" autoComplete={accountMode === 'register' ? 'new-password' : 'current-password'} required minLength={accountMode === 'register' ? 12 : 1} value={password} onChange={(event) => setPassword(event.target.value)} className="w-full rounded-xl border border-[#A71940]/20 bg-white/85 px-3.5 py-2.5 text-sm text-[#280D19] focus:border-[#A71940] focus:outline-none focus:ring-2 focus:ring-[#A71940]/20 dark:border-[#D98A9E]/20 dark:bg-[#280D19]/75 dark:text-[#F8EDEF]" />
+                {accountMode === 'register' && <p className="mt-1 text-[11px] text-[#7B5163] dark:text-[#C9AAB5]">Use at least 12 characters. Choose a password that is not common or based on your name/email.</p>}
+              </div>
+              <button type="submit" disabled={submitting} className="btn-crimson inline-flex min-h-11 w-full items-center justify-center rounded-xl px-4 py-2.5 text-sm font-bold disabled:opacity-60">
+                {submitting ? 'Please wait…' : accountMode === 'register' ? 'Create donor portal account' : 'Sign in with email'}
               </button>
+              <p className="text-center text-xs text-[#5C3244] dark:text-[#C9AAB5]">
+                {accountMode === 'register' ? 'Already have an account?' : 'New to the donor portal?'}{' '}
+                <button type="button" onClick={() => { setAccountMode(accountMode === 'register' ? 'login' : 'register'); setError(''); }} className="font-bold text-[#A71940] hover:underline dark:text-[#E64B68]">
+                  {accountMode === 'register' ? 'Sign in' : 'Create an account'}
+                </button>
+              </p>
+              <p className="text-center text-[10px] leading-relaxed text-[#7B5163] dark:text-[#C9AAB5]">Email/password accounts are separate from existing clinical donor records. Use Google or contact staff if you need help linking a clinical record.</p>
             </form>
 
             <div className="mt-6 flex items-center justify-between border-t border-[#A71940]/15 pt-4 text-xs text-[#5C3244] dark:border-[#D98A9E]/15 dark:text-[#C9AAB5]">

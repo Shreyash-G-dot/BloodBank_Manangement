@@ -22,6 +22,17 @@ export function setStoredToken(token) {
   }
 }
 
+function getCookie(name) {
+  if (typeof document === 'undefined') return '';
+  const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+  return match ? decodeURIComponent(match[1]) : '';
+}
+
+function getCsrfToken() {
+  try { return getCookie('csrftoken') || sessionStorage.getItem('hemopulse_csrf') || ''; }
+  catch { return getCookie('csrftoken'); }
+}
+
 export class ApiError extends Error {
   constructor(message, { status = 0, code = 'HTTP_ERROR', details = null } = {}) {
     super(message);
@@ -60,12 +71,36 @@ export async function apiRequest(endpoint, options = {}) {
   }
 
   try {
-    const response = await fetch(url, {
+    let response = await fetch(url, {
       method,
-      headers: requestHeaders,
+      headers: { ...requestHeaders, ...(method !== 'GET' && getCsrfToken() ? { 'X-CSRFToken': getCsrfToken() } : {}) },
       body: serializedBody,
       signal: controller.signal,
+      credentials: 'include',
     });
+
+    if (response.status === 401 && token && endpoint !== '/auth/token/refresh/') {
+      let csrfToken = getCsrfToken();
+      if (!csrfToken) {
+        const csrfResponse = await fetch(buildApiUrl('/auth/csrf/'), { credentials: 'include', signal: controller.signal });
+        const csrfPayload = csrfResponse.ok ? await csrfResponse.json().catch(() => ({})) : {};
+        csrfToken = csrfPayload.csrfToken || '';
+        if (csrfToken) { try { sessionStorage.setItem('hemopulse_csrf', csrfToken); } catch { /* restricted storage */ } }
+      }
+      const refreshResponse = await fetch(buildApiUrl('/auth/token/refresh/'), {
+        method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken }, body: '{}', signal: controller.signal,
+      });
+      const refreshed = refreshResponse.ok ? await refreshResponse.json().catch(() => ({})) : null;
+      if (refreshed?.access) {
+        setStoredToken(refreshed.access);
+        requestHeaders.Authorization = `Bearer ${refreshed.access}`;
+        requestHeaders['X-CSRFToken'] = csrfToken;
+        response = await fetch(url, { method, headers: requestHeaders, body: serializedBody, signal: controller.signal, credentials: 'include' });
+      } else {
+        setStoredToken('');
+        try { sessionStorage.removeItem('hemopulse_csrf'); } catch { /* restricted storage */ }
+      }
+    }
 
     const contentType = response.headers.get('content-type') || '';
     const payload = contentType.includes('application/json')
@@ -73,8 +108,13 @@ export async function apiRequest(endpoint, options = {}) {
       : await response.text().catch(() => '');
 
     if (!response.ok) {
+      const fieldError = typeof payload === 'object' && payload
+        ? Object.values(payload).flat().find((value) => typeof value === 'string')
+        : '';
       const errorMessage =
         (typeof payload === 'object' && payload?.error) ||
+        (typeof payload === 'object' && payload?.detail) ||
+        fieldError ||
         (typeof payload === 'string' && payload.trim()) ||
         `Request failed with status ${response.status}`;
 
