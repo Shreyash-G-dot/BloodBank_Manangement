@@ -188,6 +188,7 @@ export default function RecordModal({ entity, initialRow, onClose, onSaved }) {
                       ))}
                     </select>
                   ) : field.type === 'relation' ? (
+                    <>
                     <select
                       value={value}
                       required={field.required}
@@ -204,6 +205,16 @@ export default function RecordModal({ entity, initialRow, onClose, onSaved }) {
                         </option>
                       ))}
                     </select>
+                    {entity.key === 'blood_donation' && field.key === 'donor_id' && (
+                      <button
+                        type="button"
+                        onClick={() => handleChange('donor_id', value === '__new__' ? '' : '__new__')}
+                        className="mt-2 text-xs font-bold text-[#A71940] underline underline-offset-2"
+                      >
+                        {value === '__new__' ? 'Choose an existing donor' : '＋ Register a new donor'}
+                      </button>
+                    )}
+                    </>
                   ) : (
                     <input
                       type={field.type || 'text'}
