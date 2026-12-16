@@ -310,6 +310,9 @@ def table_rows(request, name):
                 cur.execute(f'SELECT COALESCE(MAX(`{pk}`),0)+1 FROM {q} FOR UPDATE'); data[pk]=cur.fetchone()[0]
             keys=list(data); cur.execute(f'INSERT INTO {q} ({",".join("`"+k+"`" for k in keys)}) VALUES ({",".join(["%s"]*len(keys))})',[data[k] for k in keys])
             new_id=cur.lastrowid if auto else data[pk]
+            if name=='blood_donation' and str(data.get('donation_status','')).lower()=='done':
+                # Each completed donation adds one available whole blood unit.
+                cur.execute("INSERT INTO blood_stock (bank_id,blood_group,component_type,units_available,collection_date,expiry_date) VALUES (%s,%s,'Whole Blood',1,%s,DATE_ADD(%s,INTERVAL 42 DAY))",[data.get('bank_id'),data.get('blood_group'),data.get('donation_date'),data.get('donation_date')])
         return Response({'id':new_id},status=201)
     except IntegrityError as exc:
         code=exc.args[0] if exc.args else None

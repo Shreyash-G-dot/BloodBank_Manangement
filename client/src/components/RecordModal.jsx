@@ -8,6 +8,7 @@ export default function RecordModal({ entity, initialRow, onClose, onSaved }) {
   const [relations, setRelations] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [donorDetails, setDonorDetails] = useState({ name: '', age: '', phone: '', city: '', email: '' });
 
   useEffect(() => {
     const initial = {};
@@ -78,11 +79,22 @@ export default function RecordModal({ entity, initialRow, onClose, onSaved }) {
     setError('');
 
     try {
+      let createdDonorId = null;
+      if (entity.key === 'blood_donation' && formData.donor_id === '__new__') {
+        const required = ['name', 'age', 'phone', 'email'];
+        for (const key of required) if (!donorDetails[key].trim()) throw new Error(`Donor ${key} is required.`);
+        const donorResult = await bloodBankService.createRow('donor', {
+          ...donorDetails,
+          age: Number(donorDetails.age),
+          blood_group: formData.blood_group,
+        });
+        createdDonorId = donorResult.id ?? donorResult.row?.donor_id;
+      }
       const payload = {};
       for (const field of entity.fields) {
         const raw = formData[field.key];
         if (field.type === 'number' || field.type === 'relation') {
-          payload[field.key] = raw === '' ? null : Number(raw);
+          payload[field.key] = raw === '' || raw === '__new__' ? null : Number(raw);
         } else {
           payload[field.key] = typeof raw === 'string' ? raw.trim() : raw;
         }
@@ -91,6 +103,7 @@ export default function RecordModal({ entity, initialRow, onClose, onSaved }) {
           throw new Error(`${field.label} is required.`);
         }
       }
+      if (createdDonorId !== null) payload.donor_id = Number(createdDonorId);
 
       if (entity.key === 'blood_stock' && payload.collection_date && payload.expiry_date) {
         if (payload.expiry_date < payload.collection_date) {
@@ -167,6 +180,7 @@ export default function RecordModal({ entity, initialRow, onClose, onSaved }) {
                       className="w-full rounded-xl border border-[#A71940]/20 bg-white/85 px-3 py-2 text-sm text-[#280D19] focus:border-[#A71940] focus:outline-none focus:ring-2 focus:ring-[#A71940]/20 dark:border-[#D98A9E]/20 dark:bg-[#280D19]/85 dark:text-[#F8EDEF] dark:focus:border-[#E64B68]"
                     >
                       <option value="">Select {field.label}...</option>
+                      {entity.key === 'blood_donation' && field.key === 'donor_id' && <option value="__new__">＋ Add new donor</option>}
                       {field.options.map((opt) => (
                         <option key={opt} value={opt}>
                           {opt}
@@ -211,6 +225,16 @@ export default function RecordModal({ entity, initialRow, onClose, onSaved }) {
                 </div>
               );
             })}
+            {entity.key === 'blood_donation' && formData.donor_id === '__new__' && (
+              <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl border border-[#A71940]/20 p-4">
+                <p className="sm:col-span-2 text-sm font-bold">New donor details (blood group: {formData.blood_group || 'select above'})</p>
+                {[['name','Full name','text'],['age','Age','number'],['phone','Phone','tel'],['email','Email','email'],['city','City','text']].map(([key,label,type]) => (
+                  <label key={key} className="text-xs font-semibold">{label}{['name','age','phone','email'].includes(key) && <span className="text-[#E64B68]"> *</span>}
+                    <input type={type} required={['name','age','phone','email'].includes(key)} value={donorDetails[key]} onChange={(e) => setDonorDetails((prev) => ({...prev,[key]:e.target.value}))} className="mt-1 w-full rounded-xl border border-[#A71940]/20 bg-white/85 px-3 py-2 text-sm" />
+                  </label>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex items-center justify-end gap-2.5 border-t border-[#A71940]/15 pt-4 dark:border-[#D98A9E]/15">
