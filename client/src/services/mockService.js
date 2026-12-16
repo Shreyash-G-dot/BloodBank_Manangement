@@ -266,6 +266,22 @@ export const mockService = {
     const nextId = rows.reduce((max, r) => Math.max(max, Number(r[pk] || 0)), 0) + 1;
     const newRow = { ...payload, [pk]: nextId };
     rows.push(newRow);
+    if (tableName === 'blood_donation' && String(newRow.donation_status).toLowerCase() === 'done') {
+      const collectionDate = newRow.donation_date;
+      const expiry = new Date(`${collectionDate}T00:00:00`);
+      expiry.setDate(expiry.getDate() + 42);
+      const expiryDate = `${expiry.getFullYear()}-${String(expiry.getMonth() + 1).padStart(2, '0')}-${String(expiry.getDate()).padStart(2, '0')}`;
+      const stockId = state.blood_stock.reduce((max, stock) => Math.max(max, Number(stock.stock_id || 0)), 0) + 1;
+      state.blood_stock.push({
+        stock_id: stockId,
+        bank_id: Number(newRow.bank_id),
+        blood_group: newRow.blood_group,
+        component_type: 'Whole Blood',
+        units_available: 1,
+        collection_date: collectionDate,
+        expiry_date: expiryDate,
+      });
+    }
     return { id: nextId, row: enrichRows(tableName).find((r) => r[pk] === nextId) };
   },
 
